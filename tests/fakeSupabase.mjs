@@ -141,6 +141,14 @@ async function rpc(name, a = {}) {
     return { data: null, error: null };
   }
   if (name === "release_room_tick" && room) { room.tick_state = "idle"; return { data: null, error: null }; }
+  if (name === "adjust_club_budget" && process.env.FAKE_BUDGET_RPC === "1") {
+    const row = tbl("standings").find(r => r.season_id === a.p_season && r.club_id === a.p_club);
+    if (!row) return { data: false, error: null };
+    const next = (row.budget ?? 0) + a.p_delta;
+    if (a.p_floor != null && next < a.p_floor) return { data: false, error: null };
+    row.budget = next;
+    return { data: true, error: null };
+  }
   return { data: null, error: err("rpc not supported", "42883") };
 }
 export const supabase = { from: (t) => new Query(t), rpc };

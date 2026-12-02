@@ -187,12 +187,18 @@ export async function runInterestTick(seasonId: string, userClub: string, matchd
   }
   if (upserts.length) await supabase.from("transfer_interest").upsert(upserts, { onConflict: "season_id,player_id,club" });
   // интерес, который угас (клуб больше не подходит), постепенно уходит из слухов
+  // Раньше — по одному запросу на каждую строку подряд (сотни запросов на ход, десятки секунд на реальной базе).
+  // Теперь: удаления одним запросом, обновления одним upsert целых строк (id уже есть в таблице, строки полные).
+  const toDelete: string[] = [];
+  const decayRows: any[] = [];
   for (const [key, row] of known) {
     if (seen.has(key)) continue;
     const decayed = row.score - 12;
-    if (decayed < 25) await supabase.from("transfer_interest").delete().eq("id", row.id);
-    else await supabase.from("transfer_interest").update({ score: decayed, level: levelOf(decayed) === "none" ? "watching" : levelOf(decayed), updated_matchday: matchday }).eq("id", row.id);
+    if (decayed < 25) toDelete.push(row.id);
+    else decayRows.push({ ...row, score: decayed, level: levelOf(decayed) === "none" ? "watching" : levelOf(decayed), updated_matchday: matchday });
   }
+  if (toDelete.length) await supabase.from("transfer_interest").delete().in("id", toDelete);
+  for (let i = 0; i < decayRows.length; i += 200) await supabase.from("transfer_interest").upsert(decayRows.slice(i, i + 200), { onConflict: "id" });
 
   // 2. истёкшие предложения
   const { data: open } = await supabase.from("transfer_offers").select("*").eq("season_id", seasonId).in("status", ["pending", "club_agreed"]);

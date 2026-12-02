@@ -29,9 +29,18 @@ export function computeInitialBudget(squadValue: number, avgOverall: number): nu
 
 // ── Атомарное изменение бюджета ──
 // Раньше: прочитать бюджет → записать «прочитанное ± сумма». Два одновременных платежа затирали друг друга.
-// Теперь запись условная: «обнови, только если бюджет всё ещё равен прочитанному», иначе читаем заново (до 10 попыток).
+// Теперь: SQL-функция adjust_club_budget (sql/007_atomic_budget.sql) — одна атомарная операция в базе.
+// Если функции нет (скрипт не выполнен) — условное обновление «только если бюджет всё ещё равен прочитанному»
+// с повторами и случайной паузой.
+let budgetRpc: "unknown" | "ok" | "off" = "unknown";
+
 async function adjustBudget(seasonId: string, clubId: string, delta: number, floor?: number): Promise<boolean> {
-  for (let attempt = 0; attempt < 10; attempt++) {
+  if (budgetRpc !== "off") {
+    const { data, error } = await supabase.rpc("adjust_club_budget", { p_season: seasonId, p_club: clubId, p_delta: delta, p_floor: floor ?? null });
+    if (!error) { budgetRpc = "ok"; return data === true; }
+    if (budgetRpc === "unknown") { budgetRpc = "off"; console.warn("adjust_club_budget недоступна (выполни sql/007_atomic_budget.sql): бюджет меняется условными обновлениями"); }
+  }
+  for (let attempt = 0; attempt < 40; attempt++) {
     const { data: row } = await supabase.from("standings")
       .select("budget").eq("season_id", seasonId).eq("club_id", clubId).maybeSingle();
     if (!row) return false;
@@ -41,7 +50,7 @@ async function adjustBudget(seasonId: string, clubId: string, delta: number, flo
     q = row.budget == null ? q.is("budget", null) : q.eq("budget", row.budget);
     const { data: updated, error } = await q.select("budget");
     if (!error && updated?.length) return true;
-    if (attempt >= 2) await new Promise(r => setTimeout(r, Math.random() * 25));
+    if (attempt >= 1) await new Promise(r => setTimeout(r, Math.random() * Math.min(400, 15 * 2 ** Math.min(attempt, 5))));
   }
   return false;
 }
