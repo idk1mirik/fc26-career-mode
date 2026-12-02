@@ -9,10 +9,13 @@ import { supabase } from "@/lib/supabase";
 import { FREE_AGENT_CLUB, rand2 } from "@/lib/contracts";
 import { loadAllPlayers, applyCareerState, invalidateOverridesCache } from "@/lib/players";
 
+import { blockRoomSeason } from "@/lib/roomGuard";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
   const { seasonId } = await req.json();
+  const roomBlocked = await blockRoomSeason(seasonId, req);   // служебная операция: в сезоне комнаты только сервер
+  if (roomBlocked) return roomBlocked;
   if (!seasonId) return Response.json({ error: "seasonId required" }, { status: 400 });
 
   const { data: season } = await supabase.from("seasons").select("id, career_id, season_num, club_id").eq("id", seasonId).maybeSingle();

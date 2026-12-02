@@ -7,10 +7,13 @@ import { applyClubEarning, chargeClub } from "@/lib/finance";
 import { checkTransferWindow } from "@/lib/transferWindow";
 import { pushNotification } from "@/lib/notifications";
 
+import { guardClub } from "@/lib/actor";
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const seasonId = searchParams.get("seasonId");
   const userClubId = searchParams.get("clubId");
+  const roomDenied = await guardClub(req, seasonId, userClubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !userClubId) return Response.json({ error: "seasonId and clubId required" }, { status: 400 });
 
   const { data } = await supabase.from("contracts")
@@ -22,6 +25,8 @@ export async function GET(req: Request) {
 
 export async function POST(req: Request) {
   const { seasonId, userClubId, playerId } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, userClubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !userClubId || !playerId) {
     return Response.json({ error: "seasonId, userClubId and playerId required" }, { status: 400 });
   }

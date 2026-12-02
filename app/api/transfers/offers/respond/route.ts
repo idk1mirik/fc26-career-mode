@@ -4,11 +4,14 @@ import { checkTransferWindow } from "@/lib/transferWindow";
 import { respondToCounter } from "@/lib/transferInterest";
 import { pushNotification } from "@/lib/notifications";
 
+import { guardClub } from "@/lib/actor";
 export async function POST(req: Request) {
   const { seasonId, offerId, action, fee } = await req.json();
   if (!seasonId || !offerId || !action) return Response.json({ error: "seasonId, offerId and action required" }, { status: 400 });
   const { data: offer } = await supabase.from("transfer_offers").select("*").eq("id", offerId).eq("season_id", seasonId).maybeSingle();
   if (!offer) return Response.json({ error: "Offer not found" }, { status: 404 });
+  const roomDenied = await guardClub(req, seasonId, offer.to_club);
+  if (roomDenied) return roomDenied;
   if (!["pending", "club_agreed"].includes(offer.status)) return Response.json({ error: "Offer is no longer active" }, { status: 409 });
   const win = await checkTransferWindow(seasonId);
   const now = new Date().toISOString();

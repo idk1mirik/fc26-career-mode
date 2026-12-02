@@ -10,8 +10,11 @@ import { loadAgeMap } from "@/lib/contracts-server";
 import { supabase } from "@/lib/supabase";
 import { getPlayersByClub } from "@/lib/players";
 
+import { blockRoomSeason } from "@/lib/roomGuard";
 export async function POST(req: Request) {
   const { mode, seasonId, careerId, clubIds, newSeasonId, userClubId } = await req.json();
+  const roomBlocked = await blockRoomSeason(seasonId, req);   // служебная операция: в сезоне комнаты только сервер
+  if (roomBlocked) return roomBlocked;
 
   if (mode === "wages") {
     if (!seasonId || !clubIds?.length) {

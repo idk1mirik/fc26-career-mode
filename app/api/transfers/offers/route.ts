@@ -4,11 +4,14 @@ import { loadAllPlayers } from "@/lib/players";
 import { checkTransferWindow } from "@/lib/transferWindow";
 import { isMissingTable } from "@/lib/transferInterestServer";
 
+import { guardClub } from "@/lib/actor";
 export const maxDuration = 30;
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const seasonId = searchParams.get("seasonId"); const clubId = searchParams.get("clubId");
+  const roomDenied = await guardClub(req, seasonId, clubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !clubId) return Response.json({ error: "seasonId and clubId required" }, { status: 400 });
 
   const [offersRes, interestRes, win] = await Promise.all([

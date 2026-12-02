@@ -3,8 +3,11 @@
 // непрочитанные уведомления клуба в этом сезоне ("прочитать всё").
 import { supabase } from "@/lib/supabase";
 
+import { guardClub } from "@/lib/actor";
 export async function POST(req: Request) {
   const { seasonId, clubId, ids } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, clubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !clubId) {
     return Response.json({ error: "seasonId and clubId required" }, { status: 400 });
   }

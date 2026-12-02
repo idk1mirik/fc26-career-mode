@@ -3,10 +3,13 @@
 // достаточно для выпадающей панели (старые обрезаются, но не удаляются).
 import { supabase } from "@/lib/supabase";
 
+import { guardClub } from "@/lib/actor";
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const seasonId = searchParams.get("seasonId");
   const clubId = searchParams.get("clubId");
+  const roomDenied = await guardClub(req, seasonId, clubId);
+  if (roomDenied) return roomDenied;
   const onlyUnread = searchParams.get("onlyUnread") === "true";
   const limit = Math.min(Number(searchParams.get("limit")) || 50, 100);
 

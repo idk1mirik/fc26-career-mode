@@ -9,8 +9,11 @@ import { invalidateOverridesCache } from "@/lib/players";
 import { checkTransferWindow } from "@/lib/transferWindow";
 import { pushNotification } from "@/lib/notifications";
 
+import { guardClub } from "@/lib/actor";
 export async function POST(req: Request) {
   const { seasonId, ownerClubId, playerId } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, ownerClubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !ownerClubId || !playerId) {
     return Response.json({ error: "seasonId, ownerClubId and playerId required" }, { status: 400 });
   }

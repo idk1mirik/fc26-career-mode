@@ -13,8 +13,11 @@ import { applyClubEarning, chargeClub } from "@/lib/finance";
 import { checkTransferWindow } from "@/lib/transferWindow";
 import { pushNotification } from "@/lib/notifications";
 
+import { guardClub } from "@/lib/actor";
 export async function POST(req: Request) {
   const { seasonId, userClubId } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, userClubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !userClubId) return Response.json({ error: "seasonId and userClubId required" }, { status: 400 });
 
   const window = await checkTransferWindow(seasonId);

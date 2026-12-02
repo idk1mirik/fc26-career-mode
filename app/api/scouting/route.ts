@@ -3,9 +3,12 @@ import { supabase } from "@/lib/supabase";
 import { loadScouting, SCOUT_LEAGUES } from "@/lib/scoutingServer";
 import { SCOUT_LEVELS, MAX_ACTIVE_MISSIONS } from "@/lib/scouting";
 
+import { guardClub } from "@/lib/actor";
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const seasonId = searchParams.get("seasonId"); const clubId = searchParams.get("clubId");
+  const roomDenied = await guardClub(req, seasonId, clubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !clubId) return Response.json({ error: "seasonId and clubId required" }, { status: 400 });
   const [scouting, { data: season }, { data: standing }] = await Promise.all([
     loadScouting(seasonId, clubId),

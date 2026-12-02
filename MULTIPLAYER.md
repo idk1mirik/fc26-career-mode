@@ -1,5 +1,6 @@
-# Мультиплеер: настройка (фазы 0–7)
+# Мультиплеер: настройка
 
+0. Проверь, что файлы на месте: `node scripts/check-multiplayer.mjs`. Скрипт сверяет все файлы мультиплеера с ожидаемой версией и подсказывает, чего не хватает. Если чего-то нет, распакуй `fc26_multiplayer_ALL.zip` в папку проекта с заменой всех файлов.
 1. Включи анонимный вход в Supabase Auth (Anonymous sign-ins).
 2. Выполни в SQL-редакторе Supabase по порядку `sql/001_multiplayer_rooms.sql`, `sql/002_room_tour.sql`, `sql/004_room_next_season.sql`, `sql/005_room_live.sql`, `sql/006_room_involved.sql`, `sql/007_atomic_budget.sql`. Скрипты можно запускать повторно. (`003` — отдельный, необязательный, см. ниже.)
 3. Добавь `SUPABASE_SERVICE_ROLE_KEY` (серверный ключ, без префикса `NEXT_PUBLIC_`):

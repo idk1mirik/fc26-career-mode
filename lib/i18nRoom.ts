@@ -66,6 +66,7 @@ const EN: RoomCopy = {
     room_not_playing: "The season has not started yet.", season_finished: "The season is finished.", tick_running: "The round is being played.",
     not_expired: "Time is not up yet.", tick_failed: "The round could not be played. Try again.", room_season: "In a room only the room moves time.",
     unauthorized: "Session problem. Reload the page.", anon_auth_failed: "Could not sign in. Check the Supabase URL and anon key in the environment variables.",
+    signup_disabled: "Supabase has new-user sign-ups turned off, which also blocks anonymous sign-ins. Turn on \"Allow new users to sign up\" in the project Auth settings.", anon_bad_key: "Supabase rejected the public key. Check NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (same project, copied fully) and restart the dev server.",
     anon_disabled: "Anonymous sign-ins are turned off in Supabase. Enable \"Allow anonymous sign-ins\" in the project Auth settings.", anon_captcha: "Supabase requires a captcha for sign-ins. Turn captcha protection off for anonymous sign-ins.",
     nick_length: "Nickname must be 2–20 characters.", nick_chars: "Nickname has unsupported characters.", nick_reserved: "This nickname is reserved.", nick_taken: "This nickname is already used in the room.",
     room_not_found: "Room not found.", room_full: "The room is full.", room_started: "The room has already started.", not_member: "You are not in this room.", not_host: "Only the host can do this.",
@@ -112,6 +113,7 @@ const RU: RoomCopy = {
     room_not_playing: "Сезон ещё не начался.", season_finished: "Сезон завершён.", tick_running: "Ход уже играется.",
     not_expired: "Время ещё не вышло.", tick_failed: "Не удалось сыграть ход. Попробуй ещё раз.", room_season: "В комнате время двигает только сама комната.",
     unauthorized: "Проблема с сессией. Перезагрузи страницу.", anon_auth_failed: "Не удалось войти. Проверь NEXT_PUBLIC_SUPABASE_URL и ключ anon в переменных окружения.",
+    signup_disabled: "В Supabase выключена регистрация новых пользователей, из-за этого не работает и анонимный вход. Включи «Allow new users to sign up» в настройках Auth проекта.", anon_bad_key: "Supabase не принял публичный ключ. Проверь NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_ANON_KEY (один проект, скопированы целиком) и перезапусти dev-сервер.",
     anon_disabled: "В Supabase выключен анонимный вход. Включи «Allow anonymous sign-ins» в настройках Auth проекта.", anon_captcha: "Supabase требует капчу при входе. Отключи капчу для анонимных входов.",
     nick_length: "Ник должен быть от 2 до 20 символов.", nick_chars: "В нике есть недопустимые символы.", nick_reserved: "Этот ник зарезервирован.", nick_taken: "Такой ник уже есть в комнате.",
     room_not_found: "Комната не найдена.", room_full: "Комната заполнена.", room_started: "Комната уже началась.", not_member: "Тебя нет в этой комнате.", not_host: "Это может только хост.",
@@ -123,8 +125,9 @@ const RU: RoomCopy = {
 };
 
 export function getRoom(locale: Locale): RoomCopy { return locale === "ru" ? RU : EN; }
-/** Текст ошибки API по коду; неизвестный код → общая ошибка сервера. */
-export function roomError(locale: Locale, code: string): string {
+/** Текст ошибки API по коду; неизвестный код → общая ошибка сервера. detail — технические подробности в скобках. */
+export function roomError(locale: Locale, code: string, detail?: string): string {
   const e = getRoom(locale).errors;
-  return e[code] ?? e.server_error;
+  const text = e[code] ?? e.server_error;
+  return detail ? `${text} (${detail})` : text;
 }

@@ -6,8 +6,11 @@ import { checkTransferWindow } from "@/lib/transferWindow";
 import { calculateWageDemand, getCareerId } from "@/lib/contracts";
 import { pushNotification } from "@/lib/notifications";
 
+import { guardClub } from "@/lib/actor";
 export async function POST(req: Request) {
   const { seasonId, buyerClubId, listingId } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, buyerClubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !buyerClubId || !listingId) {
     return Response.json({ error: "seasonId, buyerClubId and listingId required" }, { status: 400 });
   }

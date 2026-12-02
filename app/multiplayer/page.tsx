@@ -384,7 +384,7 @@ export default function MultiplayerPage() {
       try { localStorage.setItem(NICK_STORAGE_KEY, nick.trim()); } catch {}
       router.push(`/multiplayer/${code}`);
     } catch (e: any) {
-      setCreateError(roomError(locale, e?.code ?? "server_error"));
+      setCreateError(roomError(locale, e?.code ?? "server_error", e?.detail));
       setCreating(false);
     }
   }, [creating, nick, locale, router]);

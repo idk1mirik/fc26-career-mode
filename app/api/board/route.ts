@@ -7,6 +7,7 @@
 import { supabase } from "@/lib/supabase";
 import { loadAllPlayers, applyCareerState } from "@/lib/players";
 
+import { guardClub } from "@/lib/actor";
 type Status = "achieved" | "on_track" | "at_risk" | "failed" | "pending";
 interface Objective { id: string; kind: "league" | "continental" | "domestic_cup"; title: { en: string; ru: string }; status: Status; detail: { en: string; ru: string }; weight: number }
 
@@ -33,6 +34,8 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const seasonId = searchParams.get("seasonId");
   const clubId = searchParams.get("clubId");
+  const roomDenied = await guardClub(req, seasonId, clubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !clubId) return Response.json({ error: "seasonId and clubId required" }, { status: 400 });
 
   const [{ data: standingsRaw }, { data: season }, { data: comps }, { data: overrides }] = await Promise.all([

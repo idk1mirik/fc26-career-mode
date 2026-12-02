@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase";
 import { loadAllPlayers, applyCareerState } from "@/lib/players";
 import { normalizeName } from "@/lib/normalize";
 
+import { guardClub } from "@/lib/actor";
 function numParam(searchParams: URLSearchParams, key: string): number | undefined {
   const raw = searchParams.get(key);
   if (raw === null || raw === "") return undefined;
@@ -23,6 +24,8 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const seasonId = searchParams.get("seasonId");
   const userClubId = searchParams.get("clubId");
+  const roomDenied = await guardClub(req, seasonId, userClubId, { optional: true });
+  if (roomDenied) return roomDenied;
   const leagueName = searchParams.get("league") || undefined;
   const search = searchParams.get("search") ? normalizeName(searchParams.get("search")!) : undefined;
   const position = searchParams.get("position") || undefined;         // конкретная позиция, напр. "ST"

@@ -4,6 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { checkTransferWindow } from "@/lib/transferWindow";
 import { raiseBid } from "@/lib/transferInterest";
 
+import { guardClub } from "@/lib/actor";
 export async function POST(req: Request) {
   const { seasonId, playerId } = await req.json();
   if (!seasonId || !playerId) return Response.json({ error: "seasonId and playerId required" }, { status: 400 });
@@ -11,6 +12,8 @@ export async function POST(req: Request) {
   if (!win.open) return Response.json({ error: "Transfer window is closed" }, { status: 403 });
   const { data } = await supabase.from("transfer_offers").select("*").eq("season_id", seasonId).eq("player_id", playerId).eq("status", "pending");
   const offers = (data ?? []).filter((o: any) => win.matchday <= o.expires_matchday);
+  const roomDenied = await guardClub(req, seasonId, offers[0]?.to_club);
+  if (roomDenied) return roomDenied;
   if (offers.length < 2) return Response.json({ error: "An auction needs at least two clubs" }, { status: 400 });
   if (offers.some((o: any) => o.counter_round >= 2)) return Response.json({ error: "The auction is already over" }, { status: 409 });
 

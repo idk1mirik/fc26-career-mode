@@ -16,6 +16,7 @@ import {
 } from "@/lib/competitions";
 import { getDomesticCupRoundDate, getLeaguePhaseMatchdayDate } from "@/lib/seasonCalendar";
 
+import { blockRoomSeason } from "@/lib/roomGuard";
 const CAL_KEY_MAP: Record<string, "champions_league" | "europa_league" | "conference_league"> = {
   [CHAMPIONS_LEAGUE.name]: "champions_league",
   [EUROPA_LEAGUE.name]: "europa_league",
@@ -29,6 +30,8 @@ const CLUB_LIST_MAP: Record<string, string[]> = {
 
 export async function POST(req: Request) {
   const { seasonId } = await req.json();
+  const roomBlocked = await blockRoomSeason(seasonId, req);   // служебная операция: в сезоне комнаты только сервер
+  if (roomBlocked) return roomBlocked;
   if (!seasonId) return Response.json({ error: "seasonId required" }, { status: 400 });
 
   const { data: season } = await supabase.from("seasons").select("*").eq("id", seasonId).single();

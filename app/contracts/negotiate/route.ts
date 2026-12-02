@@ -1,37 +1,4 @@
-// app/api/contracts/negotiate/route.ts
-// Куда ставить: fc26_career_mode/app/api/contracts/negotiate/route.ts
-//
-// POST /api/contracts/negotiate
-// body: {
-//   contractId: string,
-//   clubOffer: { wage: number, years: number, bonus: number, role: SquadRole },
-//   player: { overall: number, age: number, avgRatingLastSeason?: number },
-//   club?: { reputationDiscount?: number },
-//   deadlineMatchday?: number,
-//   accept?: boolean   // true → сразу финализировать, если status === "agreed"
-// }
-import { startOrContinueNegotiation, finalizeAgreedNegotiation } from "@/lib/contracts";
-
-export async function POST(req: Request) {
-  const body = await req.json();
-  const { contractId, clubOffer, player, club, deadlineMatchday, accept } = body;
-
-  if (!contractId || !clubOffer || !player) {
-    return Response.json({ error: "contractId, clubOffer and player are required" }, { status: 400 });
-  }
-
-  try {
-    const negotiation = await startOrContinueNegotiation(
-      contractId, clubOffer, player, club ?? {}, deadlineMatchday
-    );
-
-    let contract = null;
-    if (accept && negotiation.status === "agreed") {
-      contract = await finalizeAgreedNegotiation(negotiation.id);
-    }
-
-    return Response.json({ negotiation, contract });
-  } catch (e: any) {
-    return Response.json({ error: e.message ?? "Negotiation failed" }, { status: 500 });
-  }
-}
+// app/contracts/negotiate/route.ts
+// Раньше здесь лежала устаревшая копия api/contracts/negotiate. Адрес сохранён,
+// но реализация одна — та, что с проверкой клуба и защитой сезонов комнат.
+export { POST } from "@/app/api/contracts/negotiate/route";

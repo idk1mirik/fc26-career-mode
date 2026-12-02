@@ -5,8 +5,11 @@ import { supabase } from "@/lib/supabase";
 import { loadAllPlayers } from "@/lib/players";
 import { checkTransferWindow } from "@/lib/transferWindow";
 
+import { guardClub } from "@/lib/actor";
 export async function POST(req: Request) {
   const { seasonId, sellerClubId, playerId, askingPrice } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, sellerClubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !sellerClubId || !playerId || !askingPrice) {
     return Response.json({ error: "seasonId, sellerClubId, playerId and askingPrice required" }, { status: 400 });
   }

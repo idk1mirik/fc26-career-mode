@@ -9,10 +9,13 @@
 import { getOrCreateAcademy, getProspects, generateIntake, academyUpgradeCost } from "@/lib/academy";
 import { supabase } from "@/lib/supabase";
 
+import { guardClub } from "@/lib/actor";
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const seasonId = searchParams.get("seasonId");
   const clubId = searchParams.get("clubId");
+  const roomDenied = await guardClub(req, seasonId, clubId);
+  if (roomDenied) return roomDenied;
   const leagueName = searchParams.get("leagueName") ?? "";
 
   if (!seasonId || !clubId) {

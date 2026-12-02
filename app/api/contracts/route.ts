@@ -7,10 +7,13 @@ import { supabase } from "@/lib/supabase";
 import { createContract, createContractsForClub } from "@/lib/contracts";
 import { getPlayersByClub } from "@/lib/players";
 
+import { guardClub } from "@/lib/actor";
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const seasonId = searchParams.get("seasonId");
   const clubId = searchParams.get("clubId");
+  const roomDenied = await guardClub(req, seasonId, clubId);
+  if (roomDenied) return roomDenied;
   const careerId = searchParams.get("careerId"); // нужен только для ленивого автосоздания ниже
 
   if (!seasonId || !clubId) {
@@ -47,6 +50,8 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const body = await req.json();
   const { seasonId, careerId, clubId, playerId, playerName, wageWeekly, years, signingBonus, squadRole, releaseClause } = body;
+  const roomDenied = await guardClub(req, seasonId, clubId);
+  if (roomDenied) return roomDenied;
 
   if (!seasonId || !careerId || !clubId || !playerId || !playerName || wageWeekly == null || !years) {
     return Response.json({ error: "Missing required fields" }, { status: 400 });

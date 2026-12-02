@@ -9,8 +9,11 @@ import { supabase } from "@/lib/supabase";
 import { getPlayersByClub } from "@/lib/players";
 import { computeInitialBudget } from "@/lib/finance";
 
+import { blockRoomSeason } from "@/lib/roomGuard";
 export async function POST(req: Request) {
   const { seasonId } = await req.json();
+  const roomBlocked = await blockRoomSeason(seasonId, req);   // служебная операция: в сезоне комнаты только сервер
+  if (roomBlocked) return roomBlocked;
   if (!seasonId) return Response.json({ error: "seasonId required" }, { status: 400 });
 
   const { data: standings } = await supabase.from("standings").select("*").eq("season_id", seasonId);

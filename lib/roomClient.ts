@@ -2,6 +2,7 @@
 // lib/roomClient.ts — браузерная часть комнат: анонимная сессия Supabase + вызовы /api/rooms/**.
 // Отдельный клиент со своим storageKey, чтобы не пересекаться с lib/supabase.ts.
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { classifyAuthError } from "@/lib/roomAuthError";
 
 let client: SupabaseClient | null = null;
 
@@ -19,13 +20,21 @@ export async function ensureSession(): Promise<string> {
   const sb = roomSupabase();
   const { data } = await sb.auth.getSession();
   if (data.session) return data.session.access_token;
-  const { data: d, error } = await sb.auth.signInAnonymously();
-  if (error || !d.session) throw new RoomApiError(401, "anon_auth_failed");
+  let res: Awaited<ReturnType<typeof sb.auth.signInAnonymously>>;
+  try { res = await sb.auth.signInAnonymously(); }
+  catch { throw new RoomApiError(0, "network"); }
+  const { data: d, error } = res;
+  if (error || !d.session) {
+    console.error("[rooms] anonymous sign-in failed:", error);
+    const c = classifyAuthError(error as any);
+    throw new RoomApiError(c.code === "network" ? 0 : Number((error as any)?.status) || 401, c.code, c.detail);
+  }
   return d.session.access_token;
 }
 
 export class RoomApiError extends Error {
-  constructor(public status: number, public code: string) { super(code); }
+  /** detail — технические подробности (например, ответ Supabase при входе), показываются рядом с понятным текстом. */
+  constructor(public status: number, public code: string, public detail?: string) { super(code); }
 }
 
 export async function roomApi<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {

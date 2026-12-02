@@ -1,8 +1,11 @@
 // app/api/transfers/cancel-listing/route.ts
 import { supabase } from "@/lib/supabase";
 
+import { guardClub } from "@/lib/actor";
 export async function POST(req: Request) {
   const { seasonId, listingId, clubId } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, clubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !listingId || !clubId) {
     return Response.json({ error: "seasonId, listingId and clubId required" }, { status: 400 });
   }

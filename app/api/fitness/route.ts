@@ -5,9 +5,12 @@ import { loadFitness } from "@/lib/fitnessServer";
 import { getPlayersByClub } from "@/lib/players";
 import { isMissingTable } from "@/lib/transferInterestServer";
 
+import { guardClub } from "@/lib/actor";
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const seasonId = searchParams.get("seasonId"); const clubId = searchParams.get("clubId");
+  const roomDenied = await guardClub(req, seasonId, clubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !clubId) return Response.json({ error: "seasonId and clubId required" }, { status: 400 });
   const probe = await supabase.from("player_fitness").select("id").eq("season_id", seasonId).limit(1);
   const tableMissing = isMissingTable(probe.error);

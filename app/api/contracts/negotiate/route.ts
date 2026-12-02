@@ -18,6 +18,7 @@ import { finalizeFreeAgentSigning } from "@/lib/contracts-server";
 import { supabase } from "@/lib/supabase";
 import { pushNotification } from "@/lib/notifications";
 
+import { guardClub } from "@/lib/actor";
 // GET /api/contracts/negotiate?contractId=X
 // Раньше такого эндпоинта не было вовсе — компонент переговоров держал
 // состояние раунда только в локальном useState, который сбрасывался при
@@ -41,6 +42,10 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const body = await req.json();
   const { contractId, clubOffer, player, club, deadlineMatchday, accept, signingClubId, seasonId, clubId } = body;
+  // Сезон комнаты: сезон и клуб определяем по строке контракта (свободный агент — по signingClubId), клиенту не верим
+  const { data: negContract } = contractId ? await supabase.from("contracts").select("season_id, club_id").eq("id", contractId).maybeSingle() : { data: null };
+  const roomDenied = await guardClub(req, negContract?.season_id ?? seasonId, signingClubId ?? negContract?.club_id ?? clubId);
+  if (roomDenied) return roomDenied;
 
   if (!contractId || !clubOffer || !player) {
     return Response.json({ error: "contractId, clubOffer and player are required" }, { status: 400 });

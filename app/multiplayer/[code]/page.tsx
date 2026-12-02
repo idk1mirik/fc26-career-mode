@@ -68,10 +68,10 @@ export default function RoomPage() {
         if (wasMember.current) { setPhase("removed"); return; }
         if (c === "room_not_found") { setPhase("notfound"); return; }
         try { setPreview(await roomApi<Preview>(`/${code}`)); setPhase("join"); }
-        catch (e2: any) { setPhase(e2?.code === "room_not_found" ? "notfound" : "error"); setPageErr(roomError(locale, e2?.code ?? "server_error")); }
+        catch (e2: any) { setPhase(e2?.code === "room_not_found" ? "notfound" : "error"); setPageErr(roomError(locale, e2?.code ?? "server_error", e2?.detail)); }
         return;
       }
-      setPageErr(roomError(locale, c));
+      setPageErr(roomError(locale, c, e?.detail));
       if (initial) setPhase("error");
     }
   }, [code, locale]);
@@ -136,7 +136,7 @@ export default function RoomPage() {
   // ── Действия ──
   const act = async (fn: () => Promise<unknown>) => {
     setActionErr(""); setBusy(true);
-    try { await fn(); } catch (e: any) { setActionErr(roomError(locale, e?.code ?? "server_error")); }
+    try { await fn(); } catch (e: any) { setActionErr(roomError(locale, e?.code ?? "server_error", e?.detail)); }
     finally { await loadRef.current(); setBusy(false); }
   };
   const join = async () => {
@@ -145,7 +145,7 @@ export default function RoomPage() {
       await roomApi(`/${code}/join`, { body: { nick } });
       try { localStorage.setItem(NICK_STORAGE_KEY, nick.trim()); } catch {}
       await loadState(true);
-    } catch (e: any) { setActionErr(roomError(locale, e?.code ?? "server_error")); }
+    } catch (e: any) { setActionErr(roomError(locale, e?.code ?? "server_error", e?.detail)); }
     finally { setBusy(false); }
   };
   const leave = async () => {
