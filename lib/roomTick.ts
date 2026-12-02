@@ -5,8 +5,9 @@ import { getAdmin } from "@/lib/supabaseAdmin";
 import { simulateMatchday } from "@/lib/simulateMatchday";
 import { POST as cupAdvance } from "@/app/api/cup/advance/route";
 import { internalTickHeaders } from "@/lib/roomGuard";
-import { planNextEvent, loadRoomHumans, type NextEvent, type TickResult } from "@/lib/roomPlan";
+import { planNextEvent, planAfter, loadRoomHumans, type NextEvent, type TickResult } from "@/lib/roomPlan";
 import { startLiveEvent } from "@/lib/roomLive";
+import { encodeEvent } from "@/lib/roomRules";
 import type { RoomRow } from "@/lib/roomServer";
 
 export { planNextEvent, loadRoomHumans };
@@ -46,8 +47,10 @@ export async function runRoomTick(room: RoomRow): Promise<TickResult> {
         if (!played) throw new Error(lastErr || "cup_failed");
       }
     }
-    const finished = (await planNextEvent(room.season_id)) === null;
+    const { finished, involved } = await planAfter(room);
     await db.rpc("finish_room_tick", { p_room: room.id, p_finished: finished, p_seconds: room.tick_seconds ?? 120 });
+    await db.from("rooms").update({ next_involved: involved }).eq("id", room.id);
+    await db.from("room_messages").insert({ room_id: room.id, kind: "system", body: encodeEvent({ e: "round", n: (room.tick_no ?? 0) + 1 }) });   // «Ход N сыгран» в чат комнаты
     return { ok: true, kind, finished };
   } catch (e: any) {
     await db.rpc("release_room_tick", { p_room: room.id });

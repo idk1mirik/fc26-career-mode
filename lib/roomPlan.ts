@@ -50,3 +50,34 @@ export async function loadRoomHumans(room: RoomRow): Promise<HumanSetup[]> {
     return { clubId, tactic: safeTactic(setup?.tactic), lineup, layout };
   }));
 }
+
+const lowerClub = (s: string) => String(s ?? "").toLowerCase();
+
+/** Клубы людей, у которых есть матч в этом событии (в нижнем регистре). */
+export async function computeInvolved(seasonId: string, plan: NextEvent, humanClubs: string[]): Promise<string[]> {
+  const humans = new Set(humanClubs.map(lowerClub));
+  const out = new Set<string>();
+  const add = (f: any) => { for (const c of [f.home_club, f.away_club]) if (humans.has(lowerClub(c))) out.add(lowerClub(c)); };
+  if (plan.kind === "league") {
+    const { data: season } = await supabase.from("seasons").select("matchday").eq("id", seasonId).maybeSingle();
+    const { data: fixtures } = await supabase.from("fixtures").select("home_club, away_club").eq("season_id", seasonId).eq("matchday", season?.matchday ?? 1).eq("played", false);
+    (fixtures ?? []).forEach(add);
+  } else {
+    for (const competitionId of plan.competitionIds) {
+      const { data: comp } = await supabase.from("competitions").select("current_round").eq("id", competitionId).maybeSingle();
+      if (!comp) continue;
+      const { data: fixtures } = await supabase.from("cup_fixtures").select("home_club, away_club, is_bye").eq("competition_id", competitionId).eq("round", comp.current_round).eq("played", false);
+      (fixtures ?? []).filter((f: any) => !f.is_bye).forEach(add);
+    }
+  }
+  return [...out];
+}
+
+/** После хода: закончился ли сезон и кому нужно быть готовым к следующему событию. */
+export async function planAfter(room: RoomRow): Promise<{ finished: boolean; involved: string[] }> {
+  const plan = await planNextEvent(room.season_id!);
+  if (!plan) return { finished: true, involved: [] };
+  const { data: members } = await getAdmin().from("room_members").select("club_id").eq("room_id", room.id);
+  const clubs = (members ?? []).map((m: any) => m.club_id).filter(Boolean) as string[];
+  return { finished: false, involved: await computeInvolved(room.season_id!, plan, clubs) };
+}

@@ -18,7 +18,8 @@ import { fillUnavailable, autoXI, safeTactic, type HumanSetup } from "@/lib/huma
 import { simulateMatchday, type UserMatchOverride } from "@/lib/simulateMatchday";
 import { POST as cupAdvance } from "@/app/api/cup/advance/route";
 import { internalTickHeaders } from "@/lib/roomGuard";
-import { planNextEvent, loadRoomHumans, type NextEvent, type TickResult } from "@/lib/roomPlan";
+import { planAfter, loadRoomHumans, type NextEvent, type TickResult } from "@/lib/roomPlan";
+import { encodeEvent } from "@/lib/roomRules";
 import type { RoomRow } from "@/lib/roomServer";
 
 const keyOf = (p: any) => String(p?.id ?? p?.name);
@@ -320,9 +321,10 @@ export async function finishLiveEvent(room: RoomRow): Promise<TickResult> {
       }
       if (!played) throw new Error(lastErr || "cup_failed");
     }
-    const finished = (await planNextEvent(row.season_id)) === null;
+    const { finished, involved } = await planAfter(row);
     await db.rpc("finish_room_tick", { p_room: room.id, p_finished: finished, p_seconds: row.tick_seconds ?? 120 });
-    await db.from("rooms").update({ live: null }).eq("id", room.id);
+    await db.from("rooms").update({ live: null, next_involved: involved }).eq("id", room.id);
+    await db.from("room_messages").insert({ room_id: room.id, kind: "system", body: encodeEvent({ e: "round", n: (row.tick_no ?? 0) + 1 }) });   // «Ход N сыгран» в чат комнаты
     await db.from("room_live_orders").delete().eq("room_id", room.id);
     return { ok: true, kind: "live", finished };
   } catch (e: any) {

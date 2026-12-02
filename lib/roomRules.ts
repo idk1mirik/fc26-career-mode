@@ -82,7 +82,7 @@ export function sanitizeChat(raw: unknown): string | null {
 // ── Системные сообщения чата: JSON-код события, клиент подставляет текст на своём языке ──
 export type SystemEvent =
   | { e: "join"; n: string } | { e: "leave"; n: string } | { e: "kick"; n: string }
-  | { e: "host"; n: string } | { e: "league"; l: string } | { e: "start" };
+  | { e: "host"; n: string } | { e: "league"; l: string } | { e: "start" } | { e: "round"; n: number };
 export const encodeEvent = (ev: SystemEvent) => JSON.stringify(ev);
 export function decodeEvent(body: string): SystemEvent | null {
   try {

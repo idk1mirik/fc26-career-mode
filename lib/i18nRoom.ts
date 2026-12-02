@@ -16,7 +16,7 @@ export interface RoomCopy {
   loading: string; notFound: string; roomStarted: string; removed: string; retry: string;
   event: {
     join: (n: string) => string; leave: (n: string) => string; kick: (n: string) => string;
-    host: (n: string) => string; league: (l: string) => string; start: () => string;
+    host: (n: string) => string; league: (l: string) => string; start: () => string; round: (n: number) => string;
   };
   live: {
     title: string; halftime: string; yourSide: string; tactic: string; subsTitle: string; subsLeft: (n: number) => string; addSub: string; removeSub: string;
@@ -25,7 +25,7 @@ export interface RoomCopy {
   };
   tour: {
     step: (n: number) => string; waiting: (ready: number, total: number) => string; imReady: string; cancel: string;
-    playing: string; finished: string; nextSeason: string; movingOn: string; saveNote: string; timeLeft: (t: string) => string; auto: string; lobby: string; notReadyHint: string;
+    playing: string; finished: string; noMatch: string; nextSeason: string; movingOn: string; saveNote: string; timeLeft: (t: string) => string; auto: string; lobby: string; notReadyHint: string;
   };
   errors: Record<string, string>;
 }
@@ -45,7 +45,7 @@ const EN: RoomCopy = {
   loading: "Loading…", notFound: "Room not found. Check the code.", roomStarted: "This room has already started.", removed: "You were removed from the room.", retry: "Try again",
   event: {
     join: n => `${n} joined`, leave: n => `${n} left`, kick: n => `${n} was removed`,
-    host: n => `${n} is the host now`, league: l => `League: ${l}`, start: () => "The season has started",
+    host: n => `${n} is the host now`, league: l => `League: ${l}`, start: () => "The season has started", round: n => `Round ${n} played`,
   },
   live: {
     title: "Live match", halftime: "Half-time", yourSide: "Your team", tactic: "Second-half tactic", subsTitle: "Substitutions", subsLeft: n => `${n} left`,
@@ -55,7 +55,7 @@ const EN: RoomCopy = {
   },
   tour: {
     step: n => `Round ${n}`, waiting: (r, t) => `${r}/${t} ready`, imReady: "I'm ready", cancel: "Cancel ready",
-    playing: "Playing the round…", finished: "The season is finished.", nextSeason: "Start the next season", movingOn: "Moving to the new season…",
+    playing: "Playing the round…", finished: "The season is finished.", noMatch: "no match", nextSeason: "Start the next season", movingOn: "Moving to the new season…",
     saveNote: "Your lineup and tactic are saved when you press Ready.", timeLeft: t => `Time left ${t}`,
     auto: "When time runs out, the round is played with each player's saved lineup.", lobby: "Lobby & chat", notReadyHint: "Confirm your lineup and tactic first",
   },
@@ -91,7 +91,7 @@ const RU: RoomCopy = {
   loading: "Загрузка…", notFound: "Комната не найдена. Проверь код.", roomStarted: "Эта комната уже началась.", removed: "Тебя исключили из комнаты.", retry: "Повторить",
   event: {
     join: n => `${n} зашёл в комнату`, leave: n => `${n} вышел`, kick: n => `${n} исключён`,
-    host: n => `${n} теперь хост`, league: l => `Лига: ${l}`, start: () => "Сезон начался",
+    host: n => `${n} теперь хост`, league: l => `Лига: ${l}`, start: () => "Сезон начался", round: n => `Ход ${n} сыгран`,
   },
   live: {
     title: "Живой матч", halftime: "Перерыв", yourSide: "Твоя команда", tactic: "Тактика на второй тайм", subsTitle: "Замены", subsLeft: n => `осталось ${n}`,
@@ -101,7 +101,7 @@ const RU: RoomCopy = {
   },
   tour: {
     step: n => `Ход ${n}`, waiting: (r, t) => `готовы ${r}/${t}`, imReady: "Я готов", cancel: "Отменить готовность",
-    playing: "Играем ход…", finished: "Сезон завершён.", nextSeason: "Начать новый сезон", movingOn: "Переходим в новый сезон…",
+    playing: "Играем ход…", finished: "Сезон завершён.", noMatch: "без матча", nextSeason: "Начать новый сезон", movingOn: "Переходим в новый сезон…",
     saveNote: "Состав и тактика сохраняются, когда ты нажимаешь «Готов».", timeLeft: t => `Осталось ${t}`,
     auto: "Когда время выйдет, ход сыграется с сохранёнными составами игроков.", lobby: "Лобби и чат", notReadyHint: "Сначала подтверди состав и тактику",
   },

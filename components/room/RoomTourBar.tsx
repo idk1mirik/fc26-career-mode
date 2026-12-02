@@ -22,7 +22,11 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
   if (!st) return <div className={`${th.card} p-4 mb-4 text-sm ${th.muted}`}>{tour.error ? roomError(locale, tour.error) : t.loading}</div>;
 
   const members = st.members;
-  const readyCount = members.filter(m => m.tickReady).length;
+  // Менеджеры без матча в ближайшем событии (кубковый раунд, где они не играют) ждать не должны
+  const involvedSet = st.room.nextInvolved ? new Set(st.room.nextInvolved.map(c => c.toLowerCase())) : null;
+  const hasMatch = (m: { clubId: string | null }) => !involvedSet || involvedSet.has((m.clubId ?? "").toLowerCase());
+  const needed = members.filter(hasMatch);
+  const readyCount = needed.filter(m => m.tickReady).length;
   const running = st.room.tickState !== "idle";          // ход играется или идёт перерыв живого матча
   const halftime = st.room.tickState === "halftime";
   const finished = st.room.seasonFinished;
@@ -34,7 +38,7 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
         <div className="mr-auto">
           <p className={`${th.accent} text-xs font-black uppercase tracking-[0.25em]`}>{t.tour.step(st.room.tickNo + 1)} · {roomCode}</p>
           <p className="text-sm font-bold">
-            {finished ? t.tour.finished : halftime ? t.live.halftime : running ? t.tour.playing : t.tour.waiting(readyCount, members.length)}
+            {finished ? t.tour.finished : halftime ? t.live.halftime : running ? t.tour.playing : t.tour.waiting(readyCount, needed.length)}
             {!finished && !(running && !halftime) && tour.secondsLeft !== null && (
               <span className={`ml-3 font-mono ${low ? "text-red-400" : th.muted}`}>{t.tour.timeLeft(formatMmSs(tour.secondsLeft))}</span>
             )}
@@ -56,7 +60,7 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
       <ul className="flex flex-wrap gap-2 mt-3">
         {members.map(m => (
           <li key={m.id} className={`text-xs rounded-full border px-3 py-1 ${m.tickReady ? th.chipOn : th.chipOff} ${m.id === tour.me?.id ? th.mine : ""}`}>
-            {m.tickReady ? "✓ " : ""}{m.nick}{m.clubId ? ` · ${m.clubId}` : ""}
+            {m.tickReady ? "✓ " : ""}{m.nick}{m.clubId ? ` · ${m.clubId}` : ""}{!hasMatch(m) ? ` · ${t.tour.noMatch}` : ""}
           </li>
         ))}
       </ul>

@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { ensureSession, roomApi, roomSupabase } from "@/lib/roomClient";
+import type { ChatMsg } from "@/components/room/RoomChat";
 
 export interface LightPlayer { id: string; name: string; position: string; overall: number; fitness: number }
 export interface LiveEventLite { minute: number; type: string; team: "home" | "away"; player?: string; player2?: string }
@@ -17,9 +18,10 @@ export interface LiveOrders { tactic: string; subs: { outId: string; inId: strin
 
 export interface TourMember { id: string; nick: string; clubId: string | null; tickReady: boolean; isHost: boolean }
 export interface TourState {
-  room: { id: string; code: string; status: string; seasonId: string | null; tickNo: number; tickState: "idle" | "running" | "halftime"; liveSeconds: number; live: LivePublic | null; tickDeadline: string | null; tickSeconds: number; seasonFinished: boolean; matchday: number | null };
+  room: { id: string; code: string; status: string; seasonId: string | null; tickNo: number; tickState: "idle" | "running" | "halftime"; liveSeconds: number; nextInvolved: string[] | null; live: LivePublic | null; tickDeadline: string | null; tickSeconds: number; seasonFinished: boolean; matchday: number | null };
   serverNow: string;
   members: TourMember[];
+  messages: ChatMsg[];
   me: { memberId: string; isHost: boolean; nextRoomCode: string | null };
 }
 export interface RoomSetup { tactic: string; lineupIds: string[]; layout: unknown }
@@ -29,10 +31,18 @@ export function formatMmSs(sec: number): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+function mergeMessages(prev: ChatMsg[], next: ChatMsg[]): ChatMsg[] {
+  const map = new Map<number, ChatMsg>();
+  for (const m of prev) map.set(m.id, m);
+  for (const m of next) map.set(m.id, m);
+  return [...map.values()].sort((a, b) => a.id - b.id).slice(-200);
+}
+
 export function useRoomTour(code: string | null) {
   const [state, setState] = useState<TourState | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [messages, setMessages] = useState<ChatMsg[]>([]);
   const [now, setNow] = useState(() => Date.now());
   const skew = useRef(0);
   const expiredFor = useRef<number | null>(null);
@@ -43,6 +53,7 @@ export function useRoomTour(code: string | null) {
       const s = await roomApi<TourState>(`/${code}/state`);
       skew.current = Date.parse(s.serverNow) - Date.now();
       setState(s); setError("");
+      setMessages(prev => mergeMessages(prev, s.messages ?? []));
     } catch (e: any) { setError(e?.code ?? "server_error"); }
   }, [code]);
   const loadRef = useRef(load);
@@ -63,6 +74,8 @@ export function useRoomTour(code: string | null) {
         ch = sb.channel(`tour:${roomId}`)
           .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `id=eq.${roomId}` }, refetch)
           .on("postgres_changes", { event: "*", schema: "public", table: "room_members", filter: `room_id=eq.${roomId}` }, refetch)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "room_messages", filter: `room_id=eq.${roomId}` },
+            (p: any) => { if (p?.new?.id) setMessages(prev => mergeMessages(prev, [p.new as ChatMsg])); })
           .subscribe();
       } catch { /* остаётся опрос */ }
     })();
@@ -95,6 +108,9 @@ export function useRoomTour(code: string | null) {
     finally { await loadRef.current(); setBusy(false); }
   }, [code]);
 
+  // Чат комнаты прямо в игре
+  const sendMessage = useCallback(async (body: string) => { if (code) await roomApi(`/${code}/messages`, { body: { body } }); }, [code]);
+
   // Приказы на перерыв живого матча: тактика и замены; ready — «готов, играем второй тайм»
   const submitOrders = useCallback(async (orders: LiveOrders, ready: boolean) => {
     if (!code) return;
@@ -113,5 +129,5 @@ export function useRoomTour(code: string | null) {
     finally { await loadRef.current(); setBusy(false); }
   }, [code]);
 
-  return { state, me, secondsLeft, busy, error, setReady, submitOrders, startNextSeason, reload: load };
+  return { state, me, messages, sendMessage, secondsLeft, busy, error, setReady, submitOrders, startNextSeason, reload: load };
 }

@@ -35,7 +35,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
 
     if (ready) {
       const members = await loadMembers(room.id);
-      if (members.every(m => m.id === me.id ? true : m.tick_ready)) {
+      // Менеджеры без матча в ближайшем событии ждать не нужно (null — неизвестно, ждём всех)
+      const involved = Array.isArray(room.next_involved) ? new Set(room.next_involved.map((c: string) => String(c).toLowerCase())) : null;
+      const needed = (m: { club_id: string | null }) => !involved || involved.has(String(m.club_id ?? "").toLowerCase());
+      if (members.every(m => m.id === me.id || m.tick_ready || !needed(m))) {
         const result = await runRoomTick(room);
         if (!result.ok && result.reason === "error") throw new ApiError(500, "tick_failed");
         return Response.json({ ok: true, ticked: result.ok });

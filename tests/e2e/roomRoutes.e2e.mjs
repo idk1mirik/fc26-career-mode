@@ -60,6 +60,7 @@ test("готовность: чужак не допускается, состав
   assert.equal((await r2.json()).ticked, true, "ход не сыгран, хотя готовы все");
   assert.equal(db.get("rooms")[0].tick_no, 1);
   assert.ok(db.get("room_members").every(m => !m.tick_ready));
+  assert.ok((db.get("room_messages") ?? []).some(m => m.kind === "system" && JSON.parse(m.body).e === "round" && JSON.parse(m.body).n === 1), "в чат не попало «ход сыгран»");
 
   const st = await (await call(stateRoute, "u1")).json();
   assert.equal(st.room.tickNo, 1);
@@ -86,4 +87,40 @@ test("сезон завершён: готовность и таймер откл
   assert.equal(r.status, 409);
   assert.equal((await r.json()).error, "season_finished");
   assert.equal((await call(expireRoute, "u1", {})).status, 409);
+});
+
+test("менеджеры без матча в ближайшем событии не блокируют ход", { timeout: 200000 }, async () => {
+  await setup();
+  // известно, что играет только Эвертон: Арсеналу «Готов» нажимать не нужно
+  db.get("rooms")[0].next_involved = [A.toLowerCase()];
+  const r = await call(readyRoute, "u1", { ready: true });
+  assert.equal((await r.json()).ticked, true, "ход не начался, хотя готовы все, у кого есть матч");
+  assert.equal(db.get("rooms")[0].tick_no, 1);
+});
+
+test("если неизвестно, кто играет, ход ждёт всех", { timeout: 200000 }, async () => {
+  await setup();
+  assert.ok(db.get("rooms")[0].next_involved == null);
+  const r = await call(readyRoute, "u1", { ready: true });
+  assert.equal((await r.json()).ticked, false);
+  assert.equal(db.get("rooms")[0].tick_no, 0);
+});
+
+test("после хода комната знает, кто играет следом (тур лиги: все клубы людей)", { timeout: 200000 }, async () => {
+  const seasonId = await setup();
+  const { runRoomTick } = await import("@/lib/roomTick");
+  const { computeInvolved } = await import("@/lib/roomPlan");
+  for (let i = 0; i < 12; i++) {
+    const res = await runRoomTick(db.get("rooms")[0]);
+    assert.ok(res.ok, JSON.stringify(res));
+    const involved = db.get("rooms")[0].next_involved;
+    assert.ok(Array.isArray(involved), "после хода не посчитано, кто играет дальше");
+    const plan = (await import("@/lib/roomPlan")).planNextEvent;
+    const next = await plan(seasonId);
+    if (next?.kind === "league") {
+      assert.deepEqual([...involved].sort(), [A.toLowerCase(), B.toLowerCase()].sort(), "в туре лиги играют все клубы");
+      assert.deepEqual((await computeInvolved(seasonId, next, [A, B])).sort(), [...involved].sort());
+      return;
+    }
+  }
 });

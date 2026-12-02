@@ -46,6 +46,7 @@ export default function RoomChat({ messages, myNick, locale, theme, onSend }: {
       case "host": return t.event.host(ev.n);
       case "league": return t.event.league(ev.l);
       case "start": return t.event.start();
+      case "round": return t.event.round(ev.n);
     }
   };
 
