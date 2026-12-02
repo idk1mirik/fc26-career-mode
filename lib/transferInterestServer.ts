@@ -4,7 +4,8 @@
 import { supabase } from "./supabase";
 import leagues from "../data/leagues.json";
 import { loadAllPlayers, applyCareerState, invalidateOverridesCache } from "./players";
-import { computeInitialBudget, applyClubEarning, chargeClub } from "./finance";
+import { computeInitialBudget, applyClubEarning, chargeClub, refundClub } from "./finance";
+import { movePlayer } from "./ownership";
 import { calculateWageDemand, getCareerId } from "./contracts";
 import { checkTransferWindow } from "./transferWindow";
 import { pushNotification } from "./notifications";
@@ -124,9 +125,25 @@ function wageOfferFor(ctx: UserPlayerCtx, own: ClubProfile, buyer: ClubProfile, 
   return Math.round((current * mult) / 100) * 100;
 }
 
+/** Условия игрока для предложения от человека (то, по чему игрок решает, переходить ли): те же расчёты, что у предложений ИИ. */
+export async function buildHumanOfferTerms(seasonId: string, playerId: string, ownerClub: string, buyerClub: string, wageOffer: number): Promise<{ terms: PlayerTerms; wage: number } | null> {
+  const world = await loadWorld(seasonId);
+  const profiles = await buildClubProfiles(seasonId, world);
+  const find = (name: string) => [...profiles.values()].find(p => p.name.toLowerCase() === name.toLowerCase());
+  const own = find(ownerClub), buyer = find(buyerClub);
+  if (!own || !buyer) return null;
+  const ctx = (await loadUserSquad(seasonId, ownerClub, world)).find(x => x.player.id === playerId);
+  if (!ctx) return null;                                                          // игрок в аренде или уже не в клубе
+  const current = ctx.contract?.wage_weekly > 0 ? ctx.contract.wage_weekly : ctx.player.wage ?? 0;
+  const wage = wageOffer > 0 ? wageOffer : Math.round((current * 1.15) / 100) * 100;
+  return { terms: buildTerms(ctx, own, buyer, wage), wage };
+}
+
 export interface TickSummary { skipped?: boolean; reason?: string; interests: number; newOffers: number; expired: number }
 
-export async function runInterestTick(seasonId: string, userClub: string, matchday: number): Promise<TickSummary> {
+export async function runInterestTick(seasonId: string, userClub: string, matchday: number, humanClubs: string[] = []): Promise<TickSummary> {
+  // клубы людей (комната) сами решают, кого покупать: автоматических предложений от них не бывает
+  const humanSet = new Set(humanClubs.map(c => c.toLowerCase()));
   // одним запросом: и проверка, что таблица из миграции 0006 существует, и текущее состояние слухов
   const { data: existing, error: existingErr } = await supabase.from("transfer_interest").select("*").eq("season_id", seasonId);
   if (isMissingTable(existingErr)) return { skipped: true, reason: "migration 0006 not applied", interests: 0, newOffers: 0, expired: 0 };
@@ -146,7 +163,7 @@ export async function runInterestTick(seasonId: string, userClub: string, matchd
   for (const ctx of squad) {
     const results: typeof fresh = [];
     for (const club of profiles.values()) {
-      if (club.name.toLowerCase() === userClub.toLowerCase()) continue;
+      if (club.name.toLowerCase() === userClub.toLowerCase() || humanSet.has(club.name.toLowerCase())) continue;
       const r = computeInterest({
         player: ctx.player, club, listed: !!ctx.listing, contractYears: ctx.contract?.years_left, happiness: ctx.contract?.happiness,
         form: ctx.form, seed: `${seasonId}:${matchday}:${club.name}:${ctx.player.id}`,
@@ -267,9 +284,14 @@ export async function completeOffer(seasonId: string, offerId: string, wageBoost
   const { data: buyerStanding } = await supabase.from("standings").select("budget").eq("season_id", seasonId).eq("club_id", offer.from_club).maybeSingle();
   if (buyerStanding) { if (!(await chargeClub(seasonId, offer.from_club, offer.fee))) return { ok: false, reason: "buyer_broke", message: "У покупателя не хватило денег" }; }
   else await supabase.from("club_earnings").insert({ season_id: seasonId, club_id: offer.from_club, amount: -offer.fee, reason: "transfer_purchase", competition_id: null });
+  // Атомарный захват игрока: если он уже ушёл (например, куплен другим), покупателю возвращаем деньги
+  if (!(await movePlayer(seasonId, offer.player_id, offer.to_club, offer.from_club))) {
+    if (buyerStanding) await refundClub(seasonId, offer.from_club, offer.fee);
+    else await supabase.from("club_earnings").insert({ season_id: seasonId, club_id: offer.from_club, amount: offer.fee, reason: "transfer_purchase_refund", competition_id: null });
+    await supabase.from("transfer_offers").update({ status: "withdrawn", resolved_at: new Date().toISOString() }).eq("id", offerId);
+    return { ok: false, reason: "player_gone", message: "Игрок уже перешёл в другой клуб" };
+  }
   await applyClubEarning(seasonId, offer.to_club, offer.fee, "transfer_sale_offer");
-
-  await supabase.from("squad_overrides").upsert({ season_id: seasonId, player_id: offer.player_id, club_id: offer.from_club, updated_at: new Date().toISOString() }, { onConflict: "season_id,player_id" });
   await supabase.from("transfers").insert({ season_id: seasonId, player_id: offer.player_id, player_name: offer.player_name, from_club: offer.to_club, to_club: offer.from_club, fee: offer.fee, type: "offer_sale" });
   await supabase.from("transfer_listings").update({ status: "sold", resolved_at: new Date().toISOString() }).eq("season_id", seasonId).eq("player_id", offer.player_id).eq("status", "open");
   try {

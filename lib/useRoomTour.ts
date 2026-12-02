@@ -10,7 +10,7 @@ export interface TourState {
   room: { id: string; code: string; status: string; seasonId: string | null; tickNo: number; tickState: "idle" | "running"; tickDeadline: string | null; tickSeconds: number; seasonFinished: boolean; matchday: number | null };
   serverNow: string;
   members: TourMember[];
-  me: { memberId: string; isHost: boolean };
+  me: { memberId: string; isHost: boolean; nextRoomCode: string | null };
 }
 export interface RoomSetup { tactic: string; lineupIds: string[]; layout: unknown }
 
@@ -85,5 +85,14 @@ export function useRoomTour(code: string | null) {
     finally { await loadRef.current(); setBusy(false); }
   }, [code]);
 
-  return { state, me, secondsLeft, busy, error, setReady, reload: load };
+  // Сезон закончен: запускаем переход комнаты на новый сезон (любой участник; повтор безопасен)
+  const startNextSeason = useCallback(async () => {
+    if (!code) return;
+    setBusy(true); setError("");
+    try { await roomApi(`/${code}/next-season`, { body: {} }); }
+    catch (e: any) { setError(e?.code ?? "server_error"); }
+    finally { await loadRef.current(); setBusy(false); }
+  }, [code]);
+
+  return { state, me, secondsLeft, busy, error, setReady, startNextSeason, reload: load };
 }

@@ -20,7 +20,7 @@ export interface RoomCopy {
   };
   tour: {
     step: (n: number) => string; waiting: (ready: number, total: number) => string; imReady: string; cancel: string;
-    playing: string; finished: string; saveNote: string; timeLeft: (t: string) => string; auto: string; lobby: string; notReadyHint: string;
+    playing: string; finished: string; nextSeason: string; movingOn: string; saveNote: string; timeLeft: (t: string) => string; auto: string; lobby: string; notReadyHint: string;
   };
   errors: Record<string, string>;
 }
@@ -44,14 +44,17 @@ const EN: RoomCopy = {
   },
   tour: {
     step: n => `Round ${n}`, waiting: (r, t) => `${r}/${t} ready`, imReady: "I'm ready", cancel: "Cancel ready",
-    playing: "Playing the round…", finished: "The season is finished. Starting a new season in a room is coming soon.",
+    playing: "Playing the round…", finished: "The season is finished.", nextSeason: "Start the next season", movingOn: "Moving to the new season…",
     saveNote: "Your lineup and tactic are saved when you press Ready.", timeLeft: t => `Time left ${t}`,
     auto: "When time runs out, the round is played with each player's saved lineup.", lobby: "Lobby & chat", notReadyHint: "Confirm your lineup and tactic first",
   },
   errors: {
+    server_not_configured: "The server has no SUPABASE_SERVICE_ROLE_KEY. Add it to .env.local (and to Vercel) and restart.", server_bad_key: "Supabase rejected the server key. Check that SUPABASE_SERVICE_ROLE_KEY is copied fully and belongs to this project.", db_not_ready: "Room tables are missing in Supabase. Run sql/001_multiplayer_rooms.sql and sql/002_room_tour.sql.",
+    season_not_finished: "The season is not finished yet.", rollover_failed: "Could not start the next season. Try again.",
     room_not_playing: "The season has not started yet.", season_finished: "The season is finished.", tick_running: "The round is being played.",
     not_expired: "Time is not up yet.", tick_failed: "The round could not be played. Try again.", room_season: "In a room only the room moves time.",
-    unauthorized: "Session problem. Reload the page.", anon_auth_failed: "Could not sign in. Is anonymous sign-in enabled in Supabase?",
+    unauthorized: "Session problem. Reload the page.", anon_auth_failed: "Could not sign in. Check the Supabase URL and anon key in the environment variables.",
+    anon_disabled: "Anonymous sign-ins are turned off in Supabase. Enable \"Allow anonymous sign-ins\" in the project Auth settings.", anon_captcha: "Supabase requires a captcha for sign-ins. Turn captcha protection off for anonymous sign-ins.",
     nick_length: "Nickname must be 2–20 characters.", nick_chars: "Nickname has unsupported characters.", nick_reserved: "This nickname is reserved.", nick_taken: "This nickname is already used in the room.",
     room_not_found: "Room not found.", room_full: "The room is full.", room_started: "The room has already started.", not_member: "You are not in this room.", not_host: "Only the host can do this.",
     league_unknown: "Unknown league.", league_too_small: "This league has fewer clubs than players in the room.", no_league: "Choose a league first.", club_unknown: "This club is not in the league.", club_taken: "This club was just taken.",
@@ -80,14 +83,17 @@ const RU: RoomCopy = {
   },
   tour: {
     step: n => `Ход ${n}`, waiting: (r, t) => `готовы ${r}/${t}`, imReady: "Я готов", cancel: "Отменить готовность",
-    playing: "Играем ход…", finished: "Сезон завершён. Новый сезон в комнате скоро появится.",
+    playing: "Играем ход…", finished: "Сезон завершён.", nextSeason: "Начать новый сезон", movingOn: "Переходим в новый сезон…",
     saveNote: "Состав и тактика сохраняются, когда ты нажимаешь «Готов».", timeLeft: t => `Осталось ${t}`,
     auto: "Когда время выйдет, ход сыграется с сохранёнными составами игроков.", lobby: "Лобби и чат", notReadyHint: "Сначала подтверди состав и тактику",
   },
   errors: {
+    server_not_configured: "На сервере не задан SUPABASE_SERVICE_ROLE_KEY. Добавь его в .env.local (и в Vercel) и перезапусти.", server_bad_key: "Supabase не принял серверный ключ. Проверь, что SUPABASE_SERVICE_ROLE_KEY скопирован целиком и от этого проекта.", db_not_ready: "В Supabase нет таблиц комнат. Выполни sql/001_multiplayer_rooms.sql и sql/002_room_tour.sql.",
+    season_not_finished: "Сезон ещё не закончен.", rollover_failed: "Не удалось начать новый сезон. Попробуй ещё раз.",
     room_not_playing: "Сезон ещё не начался.", season_finished: "Сезон завершён.", tick_running: "Ход уже играется.",
     not_expired: "Время ещё не вышло.", tick_failed: "Не удалось сыграть ход. Попробуй ещё раз.", room_season: "В комнате время двигает только сама комната.",
-    unauthorized: "Проблема с сессией. Перезагрузи страницу.", anon_auth_failed: "Не удалось войти. Включён ли анонимный вход в Supabase?",
+    unauthorized: "Проблема с сессией. Перезагрузи страницу.", anon_auth_failed: "Не удалось войти. Проверь NEXT_PUBLIC_SUPABASE_URL и ключ anon в переменных окружения.",
+    anon_disabled: "В Supabase выключен анонимный вход. Включи «Allow anonymous sign-ins» в настройках Auth проекта.", anon_captcha: "Supabase требует капчу при входе. Отключи капчу для анонимных входов.",
     nick_length: "Ник должен быть от 2 до 20 символов.", nick_chars: "В нике есть недопустимые символы.", nick_reserved: "Этот ник зарезервирован.", nick_taken: "Такой ник уже есть в комнате.",
     room_not_found: "Комната не найдена.", room_full: "Комната заполнена.", room_started: "Комната уже началась.", not_member: "Тебя нет в этой комнате.", not_host: "Это может только хост.",
     league_unknown: "Неизвестная лига.", league_too_small: "В этой лиге клубов меньше, чем игроков в комнате.", no_league: "Сначала выбери лигу.", club_unknown: "Этого клуба нет в лиге.", club_taken: "Этот клуб только что заняли.",

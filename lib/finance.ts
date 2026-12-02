@@ -27,6 +27,25 @@ export function computeInitialBudget(squadValue: number, avgOverall: number): nu
   return Math.max(Math.round(raw / 500_000) * 500_000, 1_500_000);
 }
 
+// ── Атомарное изменение бюджета ──
+// Раньше: прочитать бюджет → записать «прочитанное ± сумма». Два одновременных платежа затирали друг друга.
+// Теперь запись условная: «обнови, только если бюджет всё ещё равен прочитанному», иначе читаем заново (до 10 попыток).
+async function adjustBudget(seasonId: string, clubId: string, delta: number, floor?: number): Promise<boolean> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const { data: row } = await supabase.from("standings")
+      .select("budget").eq("season_id", seasonId).eq("club_id", clubId).maybeSingle();
+    if (!row) return false;
+    const next = (row.budget ?? 0) + delta;
+    if (floor !== undefined && next < floor) return false;
+    let q = supabase.from("standings").update({ budget: next }).eq("season_id", seasonId).eq("club_id", clubId);
+    q = row.budget == null ? q.is("budget", null) : q.eq("budget", row.budget);
+    const { data: updated, error } = await q.select("budget");
+    if (!error && updated?.length) return true;
+    if (attempt >= 2) await new Promise(r => setTimeout(r, Math.random() * 25));
+  }
+  return false;
+}
+
 // ── Запись в бухгалтерскую книгу + немедленное применение к балансу ──
 export async function applyClubEarning(
   seasonId: string, clubId: string, amount: number, reason: string, competitionId?: string
@@ -35,23 +54,17 @@ export async function applyClubEarning(
   await supabase.from("club_earnings").insert({
     season_id: seasonId, club_id: clubId, amount, reason, competition_id: competitionId ?? null,
   });
-
-  const { data: row } = await supabase.from("standings")
-    .select("budget").eq("season_id", seasonId).eq("club_id", clubId).single();
-  const current = row?.budget ?? 0;
-  await supabase.from("standings")
-    .update({ budget: current + amount })
-    .eq("season_id", seasonId).eq("club_id", clubId);
+  if (!(await adjustBudget(seasonId, clubId, amount))) console.error("applyClubEarning: budget not updated", { seasonId, clubId, amount, reason });
 }
 
 // Списание при покупке игрока — не даёт уйти в минус.
 export async function chargeClub(seasonId: string, clubId: string, amount: number): Promise<boolean> {
-  const { data: row } = await supabase.from("standings")
-    .select("budget").eq("season_id", seasonId).eq("club_id", clubId).single();
-  const current = row?.budget ?? 0;
-  if (current < amount) return false;
-  await supabase.from("standings").update({ budget: current - amount }).eq("season_id", seasonId).eq("club_id", clubId);
-  return true;
+  return adjustBudget(seasonId, clubId, -amount, 0);
+}
+
+// Возврат списанного (сделка сорвалась: игрока уже купил другой клуб).
+export async function refundClub(seasonId: string, clubId: string, amount: number): Promise<void> {
+  if (amount) await adjustBudget(seasonId, clubId, amount);
 }
 
 // ── Призовые за итоговое место в лиге — начисляются один раз, когда сезон

@@ -9,6 +9,7 @@
 import { supabase } from "@/lib/supabase";
 import { loadAllPlayers, applyCareerState, invalidateOverridesCache } from "@/lib/players";
 import { applyClubEarning, chargeClub } from "@/lib/finance";
+import { movePlayer } from "@/lib/ownership";
 import { calculateWageDemand, getCareerId, FREE_AGENT_CLUB, initialContractYears } from "@/lib/contracts";
 import { checkTransferWindow } from "@/lib/transferWindow";
 
@@ -106,18 +107,16 @@ export async function runAiTransfers(seasonId: string, userClubIds?: string | st
     if (fee > budget) continue;
 
     try {
+      // Атомарный захват игрока (lib/ownership.ts): если его уже купил человек в комнате — сделку пропускаем
+      if (!(await movePlayer(seasonId, pick.id, seller, buyer))) continue;
       if (fee > 0) {
         const charged = await chargeClub(seasonId, buyer, fee);
-        if (!charged) continue;
+        if (!charged) { await movePlayer(seasonId, pick.id, buyer, seller); continue; }
         await applyClubEarning(seasonId, seller, fee, "transfer_sale_ai");
         budgetByClub.set(key, budget - fee);
         budgetByClub.set(seller.toLowerCase(), (budgetByClub.get(seller.toLowerCase()) ?? 0) + fee);
       }
 
-      await supabase.from("squad_overrides").upsert(
-        { season_id: seasonId, player_id: pick.id, club_id: buyer, updated_at: new Date().toISOString() },
-        { onConflict: "season_id,player_id" },
-      );
       overrideMap.set(pick.id, buyer);
 
       await supabase.from("transfers").insert({

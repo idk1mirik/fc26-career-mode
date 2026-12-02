@@ -11,8 +11,12 @@ import { applyClubEarning } from "@/lib/finance";
 import { checkTransferWindow } from "@/lib/transferWindow";
 import { pushNotification } from "@/lib/notifications";
 
+import { guardClub } from "@/lib/actor";
+import { movePlayer } from "@/lib/ownership";
 export async function POST(req: Request) {
   const { seasonId, ownerClubId, playerId } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, ownerClubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !ownerClubId || !playerId) {
     return Response.json({ error: "seasonId, ownerClubId and playerId required" }, { status: 400 });
   }
@@ -44,12 +48,11 @@ export async function POST(req: Request) {
   const destinationClub = candidates[Math.floor(Math.random() * candidates.length)];
 
   const loanFee = Math.max(5_000, Math.round((player.market_value ?? 0) * 0.04 / 5_000) * 5_000);
+  // Атомарная смена владельца до начисления денег (см. lib/ownership.ts)
+  if (!(await movePlayer(seasonId, playerId, ownerClubId, destinationClub))) {
+    return Response.json({ error: "Player is no longer at your club", code: "player_already_moved" }, { status: 409 });
+  }
   await applyClubEarning(seasonId, ownerClubId, loanFee, "loan_fee");
-
-  await supabase.from("squad_overrides").upsert(
-    { season_id: seasonId, player_id: playerId, club_id: destinationClub, updated_at: new Date().toISOString() },
-    { onConflict: "season_id,player_id" }
-  );
 
   await supabase.from("contracts").update({
     club_id: destinationClub, is_loan: true, loan_parent_club: ownerClubId, loan_fee: loanFee,

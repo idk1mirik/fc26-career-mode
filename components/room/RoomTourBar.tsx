@@ -1,7 +1,9 @@
 "use client";
 // components/room/RoomTourBar.tsx — панель общего хода на игровом экране комнаты:
 // кто готов, таймер, кнопка «Готов». Состав и тактика сохраняются на сервере в момент нажатия.
+import { useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { getRoom, roomError } from "@/lib/i18nRoom";
 import { getRoomTheme } from "./roomTheme";
 import { formatMmSs, type useRoomTour } from "@/lib/useRoomTour";
@@ -12,7 +14,11 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
 }) {
   const t = getRoom(locale);
   const th = getRoomTheme(theme);
+  const router = useRouter();
   const st = tour.state;
+  // Новая комната готова — переезжаем: лобби новой комнаты само настроит карьеру и откроет игру
+  const nextCode = st?.me.nextRoomCode ?? null;
+  useEffect(() => { if (nextCode) router.push(`/multiplayer/${nextCode}`); }, [nextCode, router]);
   if (!st) return <div className={`${th.card} p-4 mb-4 text-sm ${th.muted}`}>{tour.error ? roomError(locale, tour.error) : t.loading}</div>;
 
   const members = st.members;
@@ -33,6 +39,11 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
             )}
           </p>
         </div>
+        {finished && (
+          <button className={th.btn} disabled={tour.busy || !!nextCode} onClick={() => tour.startNextSeason()}>
+            {nextCode ? t.tour.movingOn : t.tour.nextSeason}
+          </button>
+        )}
         {!finished && (
           <button className={th.btn} disabled={tour.busy || running || (!canReady && !tour.me?.tickReady)} onClick={onToggle}
             title={!canReady ? t.tour.notReadyHint : undefined}>

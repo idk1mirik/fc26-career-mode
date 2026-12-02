@@ -12,8 +12,18 @@ export async function handle(fn: () => Promise<Response>): Promise<Response> {
   catch (e: any) {
     if (e instanceof ApiError) return Response.json({ error: e.code }, { status: e.status });
     console.error("[rooms]", e);
-    return Response.json({ error: "server_error" }, { status: 500 });
+    return Response.json({ error: classifyServerError(e) }, { status: 500 });
   }
+}
+
+/** Частые ошибки настройки превращаем в понятные коды: клиент покажет, что именно сделать. */
+export function classifyServerError(e: any): string {
+  const text = `${e?.message ?? ""} ${e?.details ?? ""} ${e?.hint ?? ""}`;
+  if (text.includes("SUPABASE_SERVICE_ROLE_KEY is not set")) return "server_not_configured";
+  if (/invalid api key|jwt|no api key/i.test(text) && !/expired/i.test(text)) return "server_bad_key";
+  if (e?.code === "42P01" || e?.code === "42703" || e?.code === "PGRST205" || e?.code === "PGRST204" || e?.code === "PGRST202"
+    || /does not exist|could not find the (table|column|function)/i.test(text)) return "db_not_ready";
+  return "server_error";
 }
 
 export async function readJson(req: Request): Promise<any> {
@@ -32,11 +42,11 @@ export async function requireUser(req: Request): Promise<string> {
 
 export interface RoomRow {
   id: string; code: string; host_user_id: string; league_id: string | null;
-  max_players: number; status: "lobby" | "starting" | "playing" | "closed"; season_id: string | null;
+  max_players: number; status: "lobby" | "starting" | "playing" | "rolled" | "closed"; season_id: string | null;
   tick_state: "idle" | "running"; tick_no: number; tick_deadline: string | null; tick_seconds: number; season_finished: boolean;
 }
 export interface MemberRow {
-  id: string; room_id: string; user_id: string; nick: string; club_id: string | null; ready: boolean; tick_ready: boolean; joined_at: string;
+  id: string; room_id: string; user_id: string; nick: string; club_id: string | null; ready: boolean; tick_ready: boolean; next_room_code: string | null; joined_at: string;
 }
 
 export async function loadRoom(rawCode: string): Promise<RoomRow> {
@@ -110,6 +120,6 @@ export async function buildState(room: RoomRow, userId: string) {
     serverNow: new Date().toISOString(),
     members: members.map(m => ({ id: m.id, nick: m.nick, clubId: m.club_id, ready: m.ready, tickReady: !!m.tick_ready, isHost: m.user_id === room.host_user_id })),
     messages: (msgs.data ?? []).reverse(),
-    me: { memberId: me.id, isHost: me.user_id === room.host_user_id },
+    me: { memberId: me.id, isHost: me.user_id === room.host_user_id, nextRoomCode: me.next_room_code ?? null },
   };
 }

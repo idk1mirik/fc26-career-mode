@@ -12,6 +12,8 @@ import { checkTransferWindow } from "@/lib/transferWindow";
 import { calculateWageDemand, getCareerId } from "@/lib/contracts";
 import { pushNotification } from "@/lib/notifications";
 
+import { guardClub } from "@/lib/actor";
+import { movePlayer } from "@/lib/ownership";
 function quickSellMultiplier(ovr: number): number {
   const base = 0.65;
   const starPenalty = Math.max(0, ovr - 70) * 0.012;
@@ -20,6 +22,8 @@ function quickSellMultiplier(ovr: number): number {
 
 export async function POST(req: Request) {
   const { seasonId, sellerClubId, playerId, withBuyback } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, sellerClubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !sellerClubId || !playerId) {
     return Response.json({ error: "seasonId, sellerClubId and playerId required" }, { status: 400 });
   }
@@ -57,12 +61,11 @@ export async function POST(req: Request) {
       : sellerClubId; // нет других клубов в лиге — не должно случаться
   }
 
+  // Атомарная смена владельца до начисления денег (см. lib/ownership.ts)
+  if (!(await movePlayer(seasonId, playerId, sellerClubId, destinationClub))) {
+    return Response.json({ error: "Player is no longer at your club", code: "player_already_moved" }, { status: 409 });
+  }
   await applyClubEarning(seasonId, sellerClubId, fee, "quick_sell");
-
-  await supabase.from("squad_overrides").upsert(
-    { season_id: seasonId, player_id: playerId, club_id: destinationClub, updated_at: new Date().toISOString() },
-    { onConflict: "season_id,player_id" }
-  );
 
   await supabase.from("transfers").insert({
     season_id: seasonId, player_id: playerId, player_name: player.name,

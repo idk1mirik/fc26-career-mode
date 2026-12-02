@@ -3,12 +3,17 @@
 // клуб-продавец не отдаст игрока дешевле 85% от запрошенной цены.
 import { supabase } from "@/lib/supabase";
 import { loadAllPlayers, invalidateOverridesCache } from "@/lib/players";
-import { chargeClub, applyClubEarning } from "@/lib/finance";
+import { chargeClub, applyClubEarning, refundClub } from "@/lib/finance";
 import { checkTransferWindow } from "@/lib/transferWindow";
 import { calculateWageDemand, getCareerId } from "@/lib/contracts";
 
+import { guardClub, humanClubsOf } from "@/lib/actor";
+import { movePlayer } from "@/lib/ownership";
+import { createHumanOffer } from "@/lib/humanOffers";
 export async function POST(req: Request) {
   const { seasonId, buyerClubId, playerId, terms } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, buyerClubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !buyerClubId || !playerId) {
     return Response.json({ error: "seasonId, buyerClubId and playerId required" }, { status: 400 });
   }
@@ -45,16 +50,27 @@ export async function POST(req: Request) {
   const agentFee = Math.max(0, Number(terms?.agentFee) || 0);
   const totalCost = fee + signingBonus + agentFee;
 
+  // Игрока управляющего-человека нельзя купить «по прайсу»: покупка становится предложением, владелец решает сам
+  if ((await humanClubsOf(seasonId)).has(String(currentClub).toLowerCase())) {
+    const offer = await createHumanOffer({
+      seasonId, playerId, playerName: player.name, fromClub: buyerClubId, toClub: currentClub, fee,
+      wage: Math.max(0, Number(terms?.wage) || 0), years: Math.max(1, Number(terms?.years) || 3),
+    });
+    if (!offer) return Response.json({ error: "This player can't receive an offer right now (on loan?)", code: "offer_unavailable" }, { status: 409 });
+    return Response.json({ pendingOffer: true, offerId: offer.offerId, ownerClub: currentClub, fee });
+  }
+
   const charged = await chargeClub(seasonId, buyerClubId, totalCost);
   if (!charged) return Response.json({ error: "Insufficient budget" }, { status: 400 });
 
+  // Атомарный захват игрока: если его за это время уже забрал другой клуб (например, другой игрок комнаты), деньги возвращаются
+  if (!(await movePlayer(seasonId, playerId, currentClub, buyerClubId))) {
+    await refundClub(seasonId, buyerClubId, totalCost);
+    return Response.json({ error: "Player was already signed by another club", code: "player_already_moved" }, { status: 409 });
+  }
+
   // Продающему клубу — только сама сумма трансфера (бонус и комиссия — расходы покупателя, не доход продавца)
   await applyClubEarning(seasonId, currentClub, fee, "transfer_sale");
-
-  await supabase.from("squad_overrides").upsert(
-    { season_id: seasonId, player_id: playerId, club_id: buyerClubId, updated_at: new Date().toISOString() },
-    { onConflict: "season_id,player_id" }
-  );
 
   await supabase.from("transfers").insert({
     season_id: seasonId, player_id: playerId, player_name: player.name,

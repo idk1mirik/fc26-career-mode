@@ -83,6 +83,9 @@ test("ход комнаты: несколько ходов подряд идут
   assert.equal(room().tick_no, 6);
   assert.equal(db.get("seasons")[0].matchday, 1 + leagueTicks);
   assert.equal(room().tick_state, "idle");
+  // Клубы людей не бывают «автоматическими покупателями»: предложения от них создаёт только сам игрок
+  const humans = new Set([A, B]);
+  assert.ok(db.get("transfer_offers").every(o => !humans.has(o.from_club)), "ИИ-предложение пришло от клуба человека");
 });
 
 test("сезон комнаты двигает только сервер: прямые вызовы advance снаружи отклоняются", { timeout: 200000 }, async () => {

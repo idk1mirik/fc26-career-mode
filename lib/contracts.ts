@@ -318,7 +318,7 @@ export async function payWeeklyWages(seasonId: string, clubIds: string[]) {
 }
 
 export async function rolloverContracts(
-  careerId: string, oldSeasonId: string, newSeasonId: string, opts: { userClubId?: string; ageById?: Map<string, number> } = {}
+  careerId: string, oldSeasonId: string, newSeasonId: string, opts: { userClubId?: string; userClubIds?: string[]; ageById?: Map<string, number> } = {}
 ): Promise<{ expired: Contract[]; carried: number; freedAgents: number; loanReturns: { playerId: string; playerName: string; toClub: string; fromClub: string }[] }> {
   const { data: contracts } = await supabase.from("contracts")
     .select("*").eq("career_id", careerId).eq("season_id", oldSeasonId);
@@ -328,7 +328,8 @@ export async function rolloverContracts(
   // вызывающий серверный код (lib/contracts-server.ts → loadAgeMap): сам этот файл попадает
   // в браузерный бандл, и тянуть сюда lib/players.ts (там fs) нельзя — сборка на Vercel падала.
   const ageById = opts.ageById ?? new Map<string, number>();
-  const userClub = (opts.userClubId ?? "").toLowerCase();
+  // клубы людей: их истёкшие контракты не продлеваются автоматически (в комнате таких клубов несколько)
+  const userClubs = new Set([opts.userClubId, ...(opts.userClubIds ?? [])].filter(Boolean).map(c => String(c).toLowerCase()));
 
   const expired: Contract[] = [];
   const loanReturns: { playerId: string; playerName: string; toClub: string; fromClub: string }[] = [];
@@ -344,7 +345,7 @@ export async function rolloverContracts(
 
     // ИИ-клубы продлевают большинство истекающих контрактов — иначе составы пустели бы.
     // Клуб пользователя этого не получает: продлевать игроков должен сам пользователь.
-    if (newYears <= 0 && c.club_id !== FREE_AGENT_CLUB && c.club_id?.toLowerCase() !== userClub) {
+    if (newYears <= 0 && c.club_id !== FREE_AGENT_CLUB && !userClubs.has(String(c.club_id ?? "").toLowerCase())) {
       const age = (ageById.get(c.player_id) ?? 27) + 1;
       const ovr = (c as any).overall ?? (c.squad_role === "star" ? 84 : c.squad_role === "important" ? 78 : 70);
       if (Math.random() < aiRenewalChance(age, ovr)) newYears = initialContractYears(age, ovr);

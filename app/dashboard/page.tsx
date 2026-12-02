@@ -700,7 +700,8 @@ export default function DashboardPage() {
 
   const [startingNewSeason, setStartingNewSeason] = useState(false);
   const handleStartNewSeason = async () => {
-    if (!seasonId || startingNewSeason || roomCode) return;   // новый сезон в комнате — общее решение, пока не реализовано
+    if (roomCode) { await tour.startNextSeason(); return; }   // комната: переход делает сервер, игроки переезжают в новую комнату
+    if (!seasonId || startingNewSeason) return;
     setStartingNewSeason(true);
     try {
       const res = await fetch("/api/season/new", {

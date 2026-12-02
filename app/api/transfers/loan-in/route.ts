@@ -5,13 +5,17 @@
 // автоматически в начале следующего сезона.
 import { supabase } from "@/lib/supabase";
 import { loadAllPlayers, invalidateOverridesCache } from "@/lib/players";
-import { chargeClub, applyClubEarning } from "@/lib/finance";
+import { chargeClub, applyClubEarning, refundClub } from "@/lib/finance";
 import { checkTransferWindow } from "@/lib/transferWindow";
 import { getCareerId } from "@/lib/contracts";
 import { pushNotification } from "@/lib/notifications";
 
+import { guardClub, humanClubsOf } from "@/lib/actor";
+import { movePlayer } from "@/lib/ownership";
 export async function POST(req: Request) {
   const { seasonId, borrowerClubId, playerId } = await req.json();
+  const roomDenied = await guardClub(req, seasonId, borrowerClubId);
+  if (roomDenied) return roomDenied;
   if (!seasonId || !borrowerClubId || !playerId) {
     return Response.json({ error: "seasonId, borrowerClubId and playerId required" }, { status: 400 });
   }
@@ -37,14 +41,19 @@ export async function POST(req: Request) {
   }
 
   const loanFee = Math.max(5_000, Math.round((player.market_value ?? 0) * 0.04 / 5_000) * 5_000);
+  // Аренда у менеджера-человека требует его согласия — такого механизма пока нет
+  if ((await humanClubsOf(seasonId)).has(String(currentClub).toLowerCase())) {
+    return Response.json({ error: "This player belongs to another human manager — loans between managers are not supported yet", code: "owned_by_human" }, { status: 409 });
+  }
   const charged = await chargeClub(seasonId, borrowerClubId, loanFee);
   if (!charged) return Response.json({ error: "Insufficient budget" }, { status: 400 });
-  await applyClubEarning(seasonId, currentClub, loanFee, "loan_fee_received");
 
-  await supabase.from("squad_overrides").upsert(
-    { season_id: seasonId, player_id: playerId, club_id: borrowerClubId, updated_at: new Date().toISOString() },
-    { onConflict: "season_id,player_id" }
-  );
+  // Атомарный захват игрока (см. lib/ownership.ts): проигравший гонку получает деньги назад
+  if (!(await movePlayer(seasonId, playerId, currentClub, borrowerClubId))) {
+    await refundClub(seasonId, borrowerClubId, loanFee);
+    return Response.json({ error: "Player was already signed by another club", code: "player_already_moved" }, { status: 409 });
+  }
+  await applyClubEarning(seasonId, currentClub, loanFee, "loan_fee_received");
 
   const careerId = existingContract?.career_id ?? await getCareerId(seasonId);
   const wage = existingContract?.wage_weekly ?? 0;

@@ -484,7 +484,8 @@ export default function TransfersPage() {
         body: JSON.stringify({ seasonId, buyerClubId: userClub, playerId: p.id, terms }),
       });
       const data = await res.json();
-      if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Трансфер не удался" : "Transfer failed"), "err"); }
+      if (res.ok && data.pendingOffer) { showToast(locale === "ru" ? `Предложение отправлено менеджеру ${data.ownerClub}. Он решит, продавать ли ${p.name}.` : `Offer sent to ${data.ownerClub}'s manager. They decide whether to sell ${p.name}.`, "ok"); setSigningPlayer(null); await loadAll(); }
+      else if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Трансфер не удался" : "Transfer failed"), "err"); }
       else { showToast(locale === "ru" ? `${p.name} подписан за ${fmtMoney(data.totalCost ?? data.fee)}` : `Signed ${p.name} for ${fmtMoney(data.totalCost ?? data.fee)}`, "ok"); setSigningPlayer(null); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Трансфер не удался" : "Transfer failed", "err"); }
     setBusyId(null);

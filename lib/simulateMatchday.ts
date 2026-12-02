@@ -276,7 +276,7 @@ export async function simulateMatchday(seasonId: string, opts: SimulateMatchdayO
   // Интерес клубов к моим игрокам → слухи и предложения (сначала мне, потом решает игрок).
   // Раньше выставленный лот продавался автоматически и только внутри лиги игрока.
   for (const h of H.list) {
-    try { await runInterestTick(seasonId, h.clubId, matchday); } catch (e) { console.error("runInterestTick failed", e); }
+    try { await runInterestTick(seasonId, h.clubId, matchday, H.list.map(x => x.clubId)); } catch (e) { console.error("runInterestTick failed", e); }
     // Скауты: завершившиеся миссии превращаются в отчёты
     try { await resolveMissions(seasonId, h.clubId, matchday); } catch (e) { console.error("resolveMissions failed", e); }
   }

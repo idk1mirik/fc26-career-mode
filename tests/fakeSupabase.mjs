@@ -102,6 +102,9 @@ class Query {
           const ex = rows.find(r => cols.every(c => eqLoose(r[c], row[c])));
           if (ex) { Object.assign(ex, Object.fromEntries(Object.entries(row).filter(([k]) => k !== "id" || row.id))); out.push(ex); continue; }
         }
+        if (this.op === "insert" && UNIQUE[this.table] && rows.some(r => UNIQUE[this.table].every(c => eqLoose(r[c], row[c])))) {
+          return { data: null, error: err(`duplicate key value violates unique constraint on ${this.table}`, "23505"), count: null };
+        }
         rows.push(row); out.push(row);
       }
       data = this.returning ? clone(out) : null;
@@ -120,6 +123,9 @@ class Query {
     return { data, error, count };
   }
 }
+// Уникальные ключи, на которые опирается код (insert нарушает их так же, как настоящая БД)
+const UNIQUE = { squad_overrides: ["season_id", "player_id"] };
+
 // RPC комнат (sql/002_room_tour.sql) — те же правила, что в SQL-функциях
 async function rpc(name, a = {}) {
   const room = tbl("rooms").find(r => r.id === a.p_room);

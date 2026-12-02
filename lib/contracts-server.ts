@@ -9,6 +9,7 @@
 import { supabase } from "./supabase";
 import { FREE_AGENT_CLUB, markNegotiationConsumed, type SquadRole, type Contract, type NegotiationOffer } from "./contracts";
 import { pushNotification } from "./notifications";
+import { movePlayer } from "./ownership";
 
 // Раньше отказ игрока блокировал переговоры по этому контракту навсегда —
 // теперь это просто "остывание" на NEGOTIATION_COOLDOWN_MATCHDAYS туров
@@ -69,17 +70,18 @@ export async function finalizeFreeAgentSigning(negotiationId: string, buyerClubI
   const { data: contract } = await supabase.from("contracts").select("*").eq("id", neg.contract_id).single();
   if (!contract || contract.club_id !== FREE_AGENT_CLUB) return null;
 
+  // Атомарный захват свободного агента (lib/ownership.ts): двое одновременно не подпишут одного игрока
+  if (!(await movePlayer(contract.season_id, contract.player_id, FREE_AGENT_CLUB, buyerClubId))) return null;
+
   const { data, error } = await supabase.from("contracts").update({
     club_id: buyerClubId, wage_weekly: offer.wage, years_left: offer.years,
     squad_role: offer.role, signing_bonus: offer.bonus, happiness: 75,
     wants_renewal: false, transfer_listed: false, updated_at: new Date().toISOString(),
   }).eq("id", neg.contract_id).select().single();
-  if (error) throw error;
-
-  await supabase.from("squad_overrides").upsert(
-    { season_id: contract.season_id, player_id: contract.player_id, club_id: buyerClubId, updated_at: new Date().toISOString() },
-    { onConflict: "season_id,player_id" }
-  );
+  if (error) {
+    await movePlayer(contract.season_id, contract.player_id, buyerClubId, FREE_AGENT_CLUB);   // откат захвата
+    throw error;
+  }
 
   const { invalidateOverridesCache } = await import("./players");
   invalidateOverridesCache(contract.season_id);
