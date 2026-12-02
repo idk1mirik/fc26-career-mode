@@ -43,7 +43,7 @@ export async function requireUser(req: Request): Promise<string> {
 export interface RoomRow {
   id: string; code: string; host_user_id: string; league_id: string | null;
   max_players: number; status: "lobby" | "starting" | "playing" | "rolled" | "closed"; season_id: string | null;
-  tick_state: "idle" | "running"; tick_no: number; tick_deadline: string | null; tick_seconds: number; season_finished: boolean;
+  tick_state: "idle" | "running" | "halftime"; live_seconds: number; live: any; tick_no: number; tick_deadline: string | null; tick_seconds: number; season_finished: boolean;
 }
 export interface MemberRow {
   id: string; room_id: string; user_id: string; nick: string; club_id: string | null; ready: boolean; tick_ready: boolean; next_room_code: string | null; joined_at: string;
@@ -96,6 +96,22 @@ export function mapDbError(err: any): ApiError | null {
   return null;
 }
 
+/** Публичная часть живого перерыва: счёт, события первого тайма, составы на поле и скамейки. Приказы игроков сюда не попадают. */
+function publicLive(room: RoomRow, members: MemberRow[]) {
+  const blob = room.live;
+  if (!blob?.matches) return null;
+  const low = (s: string) => String(s ?? "").toLowerCase();
+  return {
+    eventKind: blob.eventKind, involved: blob.involved,
+    ready: Object.fromEntries((blob.involved as string[]).map(c => [c, !!members.find(m => low(m.club_id ?? "") === low(c))?.tick_ready])),
+    matches: (blob.matches as any[]).map(m => ({
+      key: m.key, kind: m.kind, competitionName: m.competitionName, roundName: m.roundName ?? null, home: m.home, away: m.away, humanClubs: m.humanClubs,
+      events: m.state.events, view: m.view,
+      score: { home: m.state.events.filter((e: any) => e.type === "goal" && e.team === "home").length, away: m.state.events.filter((e: any) => e.type === "goal" && e.team === "away").length },
+    })),
+  };
+}
+
 /** Состояние комнаты для участника: комната, игроки, последние сообщения. user_id наружу не отдаём (кроме своего). */
 export async function buildState(room: RoomRow, userId: string) {
   const [members, msgs] = await Promise.all([
@@ -116,6 +132,7 @@ export async function buildState(room: RoomRow, userId: string) {
       id: room.id, code: room.code, status: room.status, leagueId: room.league_id, maxPlayers: room.max_players, seasonId: room.season_id,
       tickNo: room.tick_no ?? 0, tickState: room.tick_state ?? "idle", tickDeadline: room.tick_deadline ?? null,
       tickSeconds: room.tick_seconds ?? 120, seasonFinished: !!room.season_finished, matchday,
+      liveSeconds: room.live_seconds ?? 0, live: publicLive(room, members),
     },
     serverNow: new Date().toISOString(),
     members: members.map(m => ({ id: m.id, nick: m.nick, clubId: m.club_id, ready: m.ready, tickReady: !!m.tick_ready, isHost: m.user_id === room.host_user_id })),

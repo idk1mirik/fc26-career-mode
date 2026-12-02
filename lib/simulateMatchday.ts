@@ -51,6 +51,8 @@ export interface SimulateMatchdayOptions {
   userLineup?: any[];
   /** Несколько человеческих клубов (комната мультиплеера). Если задано — legacy user* параметры не используются. */
   humans?: HumanSetup[];
+  /** Готовые результаты матчей по ключу «хозяева|гости» (живые матчи комнаты). Только изнутри сервера. */
+  matchOverrides?: Record<string, UserMatchOverride>;
 }
 
 export interface SimulateMatchdayResult {
@@ -157,7 +159,8 @@ export async function simulateMatchday(seasonId: string, opts: SimulateMatchdayO
     const isUserMatch = !!hs || !!as_;
     let homeGoals: number, awayGoals: number;
 
-    const override = legacyClub && isUserMatch ? sanitizeOverride(rawOverride, fix.home_club, fix.away_club) : null;
+    const override = (legacyClub && isUserMatch ? sanitizeOverride(rawOverride, fix.home_club, fix.away_club) : null)
+      ?? sanitizeOverride(opts.matchOverrides?.[`${fix.home_club}|${fix.away_club}`], fix.home_club, fix.away_club);
     if (override) {
       homeGoals = override.homeGoals; awayGoals = override.awayGoals;      // матч по минутам: результат уже посчитан по таймам
     } else if (legacyClub && isUserMatch && userHomeGoals !== undefined && userAwayGoals !== undefined) {

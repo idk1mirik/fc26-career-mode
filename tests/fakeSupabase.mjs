@@ -12,7 +12,7 @@ const DEFAULTS = {
   cup_fixtures: { played: false, is_bye: false },
   competitions: { status: "active", current_round: 1 },
   contracts: {}, transfers: {}, notifications: { read: false },
-  rooms: { status: "lobby", tick_state: "idle", tick_no: 0, tick_seconds: 120, season_finished: false },
+  rooms: { status: "lobby", tick_state: "idle", tick_no: 0, tick_seconds: 120, season_finished: false, live_seconds: 0, live: null },
   room_members: { ready: false, tick_ready: false },
 };
 const NOT_NULL = {

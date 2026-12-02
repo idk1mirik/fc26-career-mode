@@ -18,6 +18,11 @@ export interface RoomCopy {
     join: (n: string) => string; leave: (n: string) => string; kick: (n: string) => string;
     host: (n: string) => string; league: (l: string) => string; start: () => string;
   };
+  live: {
+    title: string; halftime: string; yourSide: string; tactic: string; subsTitle: string; subsLeft: (n: number) => string; addSub: string; removeSub: string;
+    out: string; inn: string; ready: string; notReady: string; waiting: string; readyChip: string; othersPlaying: string; noEvents: string; secret: string;
+    settingTitle: string; settingHint: string; off: string; seconds: (n: number) => string;
+  };
   tour: {
     step: (n: number) => string; waiting: (ready: number, total: number) => string; imReady: string; cancel: string;
     playing: string; finished: string; nextSeason: string; movingOn: string; saveNote: string; timeLeft: (t: string) => string; auto: string; lobby: string; notReadyHint: string;
@@ -42,6 +47,12 @@ const EN: RoomCopy = {
     join: n => `${n} joined`, leave: n => `${n} left`, kick: n => `${n} was removed`,
     host: n => `${n} is the host now`, league: l => `League: ${l}`, start: () => "The season has started",
   },
+  live: {
+    title: "Live match", halftime: "Half-time", yourSide: "Your team", tactic: "Second-half tactic", subsTitle: "Substitutions", subsLeft: n => `${n} left`,
+    addSub: "Add substitution", removeSub: "Remove", out: "Off", inn: "On", ready: "Ready for the second half", notReady: "Change orders",
+    waiting: "Waiting for the other managers", readyChip: "ready", othersPlaying: "Half-time in other matches", noEvents: "No events in the first half", secret: "Your orders are hidden from your opponent until the second half.",
+    settingTitle: "Live matches", settingHint: "Half-time break length for matches of managers. Off — rounds are played instantly.", off: "Off", seconds: n => `${n} s`,
+  },
   tour: {
     step: n => `Round ${n}`, waiting: (r, t) => `${r}/${t} ready`, imReady: "I'm ready", cancel: "Cancel ready",
     playing: "Playing the round…", finished: "The season is finished.", nextSeason: "Start the next season", movingOn: "Moving to the new season…",
@@ -50,6 +61,7 @@ const EN: RoomCopy = {
   },
   errors: {
     server_not_configured: "The server has no SUPABASE_SERVICE_ROLE_KEY. Add it to .env.local (and to Vercel) and restart.", server_bad_key: "Supabase rejected the server key. Check that SUPABASE_SERVICE_ROLE_KEY is copied fully and belongs to this project.", db_not_ready: "Room tables are missing in Supabase. Run sql/001_multiplayer_rooms.sql and sql/002_room_tour.sql.",
+    no_halftime: "There is no half-time right now.", not_in_match: "Your club has no live match in this round.", bad_subs: "These substitutions are not allowed.", bad_setting: "Unsupported setting.",
     season_not_finished: "The season is not finished yet.", rollover_failed: "Could not start the next season. Try again.",
     room_not_playing: "The season has not started yet.", season_finished: "The season is finished.", tick_running: "The round is being played.",
     not_expired: "Time is not up yet.", tick_failed: "The round could not be played. Try again.", room_season: "In a room only the room moves time.",
@@ -81,6 +93,12 @@ const RU: RoomCopy = {
     join: n => `${n} зашёл в комнату`, leave: n => `${n} вышел`, kick: n => `${n} исключён`,
     host: n => `${n} теперь хост`, league: l => `Лига: ${l}`, start: () => "Сезон начался",
   },
+  live: {
+    title: "Живой матч", halftime: "Перерыв", yourSide: "Твоя команда", tactic: "Тактика на второй тайм", subsTitle: "Замены", subsLeft: n => `осталось ${n}`,
+    addSub: "Добавить замену", removeSub: "Убрать", out: "Уходит", inn: "Выходит", ready: "Готов ко второму тайму", notReady: "Изменить приказы",
+    waiting: "Ждём остальных менеджеров", readyChip: "готов", othersPlaying: "Перерыв в других матчах", noEvents: "В первом тайме событий не было", secret: "Твои приказы скрыты от соперника до начала второго тайма.",
+    settingTitle: "Живые матчи", settingHint: "Длительность перерыва в матчах менеджеров. «Выкл» — ходы играются мгновенно.", off: "Выкл", seconds: n => `${n} с`,
+  },
   tour: {
     step: n => `Ход ${n}`, waiting: (r, t) => `готовы ${r}/${t}`, imReady: "Я готов", cancel: "Отменить готовность",
     playing: "Играем ход…", finished: "Сезон завершён.", nextSeason: "Начать новый сезон", movingOn: "Переходим в новый сезон…",
@@ -89,6 +107,7 @@ const RU: RoomCopy = {
   },
   errors: {
     server_not_configured: "На сервере не задан SUPABASE_SERVICE_ROLE_KEY. Добавь его в .env.local (и в Vercel) и перезапусти.", server_bad_key: "Supabase не принял серверный ключ. Проверь, что SUPABASE_SERVICE_ROLE_KEY скопирован целиком и от этого проекта.", db_not_ready: "В Supabase нет таблиц комнат. Выполни sql/001_multiplayer_rooms.sql и sql/002_room_tour.sql.",
+    no_halftime: "Сейчас нет перерыва.", not_in_match: "У твоего клуба нет живого матча в этом ходе.", bad_subs: "Такие замены недопустимы.", bad_setting: "Такая настройка недоступна.",
     season_not_finished: "Сезон ещё не закончен.", rollover_failed: "Не удалось начать новый сезон. Попробуй ещё раз.",
     room_not_playing: "Сезон ещё не начался.", season_finished: "Сезон завершён.", tick_running: "Ход уже играется.",
     not_expired: "Время ещё не вышло.", tick_failed: "Не удалось сыграть ход. Попробуй ещё раз.", room_season: "В комнате время двигает только сама комната.",

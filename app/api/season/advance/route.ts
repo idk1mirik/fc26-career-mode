@@ -7,12 +7,13 @@ import { simulateMatchday } from "@/lib/simulateMatchday";
 import { blockRoomSeason, isInternalTick } from "@/lib/roomGuard";
 
 export async function POST(req: Request) {
-  const { seasonId, userClubId, userHomeGoals, userAwayGoals, userTactic, userLineup, userMatchOverride, userLayout, humans } = await req.json();
+  const { seasonId, userClubId, userHomeGoals, userAwayGoals, userTactic, userLineup, userMatchOverride, userLayout, humans, matchOverrides } = await req.json();
   const blocked = await blockRoomSeason(seasonId, req);
   if (blocked) return blocked;
   const result = await simulateMatchday(seasonId, {
     userClubId, userHomeGoals, userAwayGoals, userTactic, userLineup, userMatchOverride, userLayout,
     humans: isInternalTick(req) ? humans : undefined,
+    matchOverrides: isInternalTick(req) ? matchOverrides : undefined,
   });
 
   if (result.error) return Response.json(result, { status: result.status ?? 500 });

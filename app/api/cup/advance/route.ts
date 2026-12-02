@@ -231,7 +231,8 @@ export async function POST(req: Request) {
     const isUserMatch = !!hs || !!as_;
     let homeGoals: number, awayGoals: number;
 
-    const override = legacyClub && isUserMatch ? sanitizeOverride(body.userMatchOverride, fix.home_club, fix.away_club) : null;
+    const override = (legacyClub && isUserMatch ? sanitizeOverride(body.userMatchOverride, fix.home_club, fix.away_club) : null)
+      ?? sanitizeOverride(isInternalTick(req) ? body.matchOverrides?.[`${fix.home_club}|${fix.away_club}`] : undefined, fix.home_club, fix.away_club);
     if (override) {
       homeGoals = override.homeGoals; awayGoals = override.awayGoals;      // матч по минутам
     } else if (legacyClub && isUserMatch && userHomeGoals !== undefined && userAwayGoals !== undefined) {

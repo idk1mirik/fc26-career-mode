@@ -23,7 +23,8 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
 
   const members = st.members;
   const readyCount = members.filter(m => m.tickReady).length;
-  const running = st.room.tickState === "running";
+  const running = st.room.tickState !== "idle";          // ход играется или идёт перерыв живого матча
+  const halftime = st.room.tickState === "halftime";
   const finished = st.room.seasonFinished;
   const low = tour.secondsLeft !== null && tour.secondsLeft <= 15;
 
@@ -33,8 +34,8 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
         <div className="mr-auto">
           <p className={`${th.accent} text-xs font-black uppercase tracking-[0.25em]`}>{t.tour.step(st.room.tickNo + 1)} · {roomCode}</p>
           <p className="text-sm font-bold">
-            {finished ? t.tour.finished : running ? t.tour.playing : t.tour.waiting(readyCount, members.length)}
-            {!finished && !running && tour.secondsLeft !== null && (
+            {finished ? t.tour.finished : halftime ? t.live.halftime : running ? t.tour.playing : t.tour.waiting(readyCount, members.length)}
+            {!finished && !(running && !halftime) && tour.secondsLeft !== null && (
               <span className={`ml-3 font-mono ${low ? "text-red-400" : th.muted}`}>{t.tour.timeLeft(formatMmSs(tour.secondsLeft))}</span>
             )}
           </p>

@@ -40,6 +40,7 @@ import { Stars, SectionTitle } from "@/components/ThemeBits";
 import { DrawModal } from "@/components/DrawModal";
 import { runTimeline, pickNextAction, stepLeague, stepCup, type DrawInfo, type SimContext } from "@/lib/simClient";
 import RoomTourBar from "@/components/room/RoomTourBar";
+import RoomHalftime from "@/components/room/RoomHalftime";
 import { useRoomTour } from "@/lib/useRoomTour";
 import { seasonLabel, formatGameDate } from "@/lib/seasonLabel";
 import React from "react";
@@ -970,6 +971,10 @@ export default function DashboardPage() {
 
         {roomCode && (
           <RoomTourBar tour={tour} roomCode={roomCode} locale={locale as "en" | "ru"} theme={theme} canReady={readyForSeasonSim} onToggle={roomToggleReady} />
+        )}
+        {roomCode && tour.state?.room.live && tour.me?.clubId && (
+          <RoomHalftime live={tour.state.room.live} myClub={tour.me.clubId} defaultTactic={tactic} locale={locale as "en" | "ru"} theme={theme}
+            secondsLeft={tour.secondsLeft} busy={tour.busy} error={tour.error} onSubmit={tour.submitOrders} />
         )}
 
         <div className="grid grid-cols-1 xl:grid-cols-5 gap-6">

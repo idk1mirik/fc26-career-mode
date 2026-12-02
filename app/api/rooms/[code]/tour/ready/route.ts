@@ -15,7 +15,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     const me = await requireMember(room.id, userId);
     if (room.status !== "playing" || !room.season_id) throw new ApiError(409, "room_not_playing");
     if (room.season_finished) throw new ApiError(409, "season_finished");
-    if (room.tick_state === "running") throw new ApiError(409, "tick_running");
+    if (room.tick_state !== "idle") throw new ApiError(409, "tick_running");   // ход играется или идёт перерыв живого матча
     if (!me.club_id) throw new ApiError(409, "pick_club");
 
     const body = await readJson(req);

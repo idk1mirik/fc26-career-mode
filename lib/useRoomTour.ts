@@ -5,9 +5,19 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { ensureSession, roomApi, roomSupabase } from "@/lib/roomClient";
 
+export interface LightPlayer { id: string; name: string; position: string; overall: number; fitness: number }
+export interface LiveEventLite { minute: number; type: string; team: "home" | "away"; player?: string; player2?: string }
+export interface LiveMatchPublic {
+  key: string; kind: "league" | "cup"; competitionName: string; roundName: string | null; home: string; away: string; humanClubs: string[];
+  events: LiveEventLite[]; score: { home: number; away: number };
+  view: { homeOn: LightPlayer[]; homeBench: LightPlayer[]; awayOn: LightPlayer[]; awayBench: LightPlayer[] };
+}
+export interface LivePublic { eventKind: "league" | "cup"; involved: string[]; ready: Record<string, boolean>; matches: LiveMatchPublic[] }
+export interface LiveOrders { tactic: string; subs: { outId: string; inId: string }[] }
+
 export interface TourMember { id: string; nick: string; clubId: string | null; tickReady: boolean; isHost: boolean }
 export interface TourState {
-  room: { id: string; code: string; status: string; seasonId: string | null; tickNo: number; tickState: "idle" | "running"; tickDeadline: string | null; tickSeconds: number; seasonFinished: boolean; matchday: number | null };
+  room: { id: string; code: string; status: string; seasonId: string | null; tickNo: number; tickState: "idle" | "running" | "halftime"; liveSeconds: number; live: LivePublic | null; tickDeadline: string | null; tickSeconds: number; seasonFinished: boolean; matchday: number | null };
   serverNow: string;
   members: TourMember[];
   me: { memberId: string; isHost: boolean; nextRoomCode: string | null };
@@ -67,7 +77,7 @@ export function useRoomTour(code: string | null) {
 
   // Время вышло — просим сервер сыграть ход (любой клиент; сервер сам проверит дедлайн и сыграет ровно один раз)
   useEffect(() => {
-    if (!code || !state || state.room.seasonFinished || state.room.tickState !== "idle" || secondsLeft !== 0) return;
+    if (!code || !state || state.room.seasonFinished || state.room.tickState === "running" || secondsLeft !== 0) return;
     if (expiredFor.current === state.room.tickNo) return;
     expiredFor.current = state.room.tickNo;
     const t = setTimeout(async () => {
@@ -85,6 +95,15 @@ export function useRoomTour(code: string | null) {
     finally { await loadRef.current(); setBusy(false); }
   }, [code]);
 
+  // Приказы на перерыв живого матча: тактика и замены; ready — «готов, играем второй тайм»
+  const submitOrders = useCallback(async (orders: LiveOrders, ready: boolean) => {
+    if (!code) return;
+    setBusy(true); setError("");
+    try { await roomApi(`/${code}/live/orders`, { body: { ...orders, ready } }); }
+    catch (e: any) { setError(e?.code ?? "server_error"); }
+    finally { await loadRef.current(); setBusy(false); }
+  }, [code]);
+
   // Сезон закончен: запускаем переход комнаты на новый сезон (любой участник; повтор безопасен)
   const startNextSeason = useCallback(async () => {
     if (!code) return;
@@ -94,5 +113,5 @@ export function useRoomTour(code: string | null) {
     finally { await loadRef.current(); setBusy(false); }
   }, [code]);
 
-  return { state, me, secondsLeft, busy, error, setReady, startNextSeason, reload: load };
+  return { state, me, secondsLeft, busy, error, setReady, submitOrders, startNextSeason, reload: load };
 }

@@ -16,7 +16,7 @@ import { getClubLogo } from "@/lib/images";
 
 type Member = { id: string; nick: string; clubId: string | null; ready: boolean; isHost: boolean };
 type RoomState = {
-  room: { id: string; code: string; status: string; leagueId: string | null; maxPlayers: number; seasonId: string | null };
+  room: { id: string; code: string; status: string; leagueId: string | null; maxPlayers: number; seasonId: string | null; liveSeconds?: number };
   members: Member[]; messages: ChatMsg[]; me: { memberId: string; isHost: boolean };
 };
 type Preview = { code: string; status: string; leagueId: string | null; maxPlayers: number; memberCount: number; hostNick: string | null };
@@ -282,6 +282,20 @@ export default function RoomPage() {
               </select>
             ) : (
               <p className="font-bold">{getLeague(leagueId)?.name ?? t.leagueNone} <span className={`${th.muted} font-normal text-xs`}>{!isHost && `· ${t.leagueHostOnly}`}</span></p>
+            )}
+          </div>
+
+          {/* Живые матчи */}
+          <div className={`${th.card} p-6`}>
+            <h2 className={`${th.title} text-sm uppercase tracking-widest mb-1`}>{t.live.settingTitle}</h2>
+            <p className={`${th.muted} text-xs mb-3`}>{t.live.settingHint}</p>
+            {isHost && !started ? (
+              <select value={state?.room.liveSeconds ?? 45} disabled={busy} className={`${th.input} w-full`}
+                onChange={e => act(() => roomApi(`/${code}/settings`, { body: { liveSeconds: Number(e.target.value) } }))}>
+                {[0, 30, 45, 60, 90, 120].map(n => <option key={n} value={n}>{n === 0 ? t.live.off : t.live.seconds(n)}</option>)}
+              </select>
+            ) : (
+              <p className="font-bold">{(state?.room.liveSeconds ?? 45) === 0 ? t.live.off : t.live.seconds(state?.room.liveSeconds ?? 45)}</p>
             )}
           </div>
 
