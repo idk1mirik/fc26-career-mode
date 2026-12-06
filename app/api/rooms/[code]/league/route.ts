@@ -2,7 +2,7 @@
 // Лигу нельзя взять, если клубов в ней меньше, чем игроков в комнате. Выбор клубов у всех сбрасывается.
 import { getAdmin } from "@/lib/supabaseAdmin";
 import { canUseLeague, getLeague } from "@/lib/roomRules";
-import { ApiError, handle, readJson, requireUser, loadRoom, loadMembers, requireHost, requireLobby, mapDbError, systemMessage } from "@/lib/roomServer";
+import { ApiError, handle, readJson, requireUser, loadRoom, loadMembers, requireHost, requireLobby, mapDbError, systemMessage, assignRandomClub } from "@/lib/roomServer";
 
 export async function POST(req: Request, ctx: { params: Promise<{ code: string }> }) {
   return handle(async () => {
@@ -25,6 +25,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     const { error } = await getAdmin().rpc("set_room_league", { p_room: room.id, p_league: leagueId, p_max: league.clubs.length });
     if (error) throw mapDbError(error) ?? error;
     await systemMessage(room.id, { e: "league", l: league.name });
+    if (room.random_clubs) {                       // лига сменилась — клубы сброшены; режим «случайные клубы» раздаёт их заново
+      const fresh = { ...room, league_id: leagueId };
+      for (const m of await loadMembers(room.id)) await assignRandomClub(fresh, m.id);
+    }
     return Response.json({ ok: true });
   });
 }

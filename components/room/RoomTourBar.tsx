@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getRoom, roomError } from "@/lib/i18nRoom";
 import { getRoomTheme } from "./roomTheme";
-import { formatMmSs, type useRoomTour } from "@/lib/useRoomTour";
+import type { useRoomTour } from "@/lib/useRoomTour";
 import type { Locale } from "@/lib/i18n";
 
 export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, onToggle }: {
@@ -30,7 +30,7 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
   const running = st.room.tickState !== "idle";          // ход играется или идёт перерыв живого матча
   const halftime = st.room.tickState === "halftime";
   const finished = st.room.seasonFinished;
-  const low = tour.secondsLeft !== null && tour.secondsLeft <= 15;
+  const isHost = !!st.me.isHost;
 
   return (
     <div className={`${th.card} p-4 mb-5`}>
@@ -39,9 +39,6 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
           <p className={`${th.accent} text-xs font-black uppercase tracking-[0.25em]`}>{t.tour.step(st.room.tickNo + 1)} · {roomCode}</p>
           <p className="text-sm font-bold">
             {finished ? t.tour.finished : halftime ? t.live.halftime : running ? t.tour.playing : t.tour.waiting(readyCount, needed.length)}
-            {!finished && !(running && !halftime) && tour.secondsLeft !== null && (
-              <span className={`ml-3 font-mono ${low ? "text-red-400" : th.muted}`}>{t.tour.timeLeft(formatMmSs(tour.secondsLeft))}</span>
-            )}
           </p>
         </div>
         {finished && (
@@ -55,6 +52,9 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
             {tour.me?.tickReady ? t.tour.cancel : t.tour.imReady}
           </button>
         )}
+        {isHost && !finished && (!running || halftime) && (
+          <button className={th.btnGhost} disabled={tour.busy} onClick={() => tour.forceTick()} title={t.tour.forceHint}>{t.tour.force}</button>
+        )}
         <Link href={`/multiplayer/${roomCode}`} className={th.btnGhost}>{t.tour.lobby}</Link>
       </div>
       <ul className="flex flex-wrap gap-2 mt-3">
@@ -64,7 +64,7 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
           </li>
         ))}
       </ul>
-      {!finished && <p className={`${th.muted} text-[11px] mt-2`}>{t.tour.saveNote} {t.tour.auto}</p>}
+      {!finished && <p className={`${th.muted} text-[11px] mt-2`}>{t.tour.saveNote}</p>}
       {tour.error && <p className="text-red-400 text-xs mt-2">{roomError(locale, tour.error)}</p>}
     </div>
   );

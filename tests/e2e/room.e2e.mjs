@@ -52,7 +52,6 @@ test("ход комнаты: тур играется для всех, оба к�
   assert.equal(room().tick_no, kinds.length);
   assert.equal(room().tick_state, "idle");
   assert.ok(db.get("room_members").every(m => m.tick_ready === false), "готовность не сброшена");
-  assert.ok(room().tick_deadline, "нет дедлайна следующего хода");
 
   // Усталость пишется только клубам людей, причём играли выбранные запасные
   const fit = db.get("player_fitness") ?? [];

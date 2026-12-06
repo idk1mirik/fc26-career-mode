@@ -70,3 +70,18 @@ test("системные события чата: кодирование и бе
   assert.equal(decodeEvent("не json"), null);
   assert.equal(decodeEvent("123"), null);
 });
+
+test("случайный свободный клуб: занятые не выдаются (регистр не важен), свободных нет — null, выбор равномерный", async () => {
+  const { pickRandomClub, leagueClubs } = await import("@/lib/roomRules");
+  const all = leagueClubs("Premier League");
+  assert.equal(all.length, 20);
+  const taken = all.slice(0, 19).map(c => c.toUpperCase());
+  assert.equal(pickRandomClub("Premier League", taken), all[19]);
+  assert.equal(pickRandomClub("Premier League", all), null);
+  assert.equal(pickRandomClub("Нет такой", []), null);
+  assert.equal(pickRandomClub("Premier League", [], () => 0), all[0]);
+  assert.equal(pickRandomClub("Premier League", [], n => n - 1), all[19]);
+  const seen = new Set();
+  for (let i = 0; i < 400; i++) seen.add(pickRandomClub("Premier League", []));
+  assert.ok(seen.size >= 15, `выбор не похож на случайный: ${seen.size} разных клубов из 20`);
+});

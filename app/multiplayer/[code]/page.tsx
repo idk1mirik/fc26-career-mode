@@ -16,7 +16,7 @@ import { getClubLogo } from "@/lib/images";
 
 type Member = { id: string; nick: string; clubId: string | null; ready: boolean; isHost: boolean };
 type RoomState = {
-  room: { id: string; code: string; status: string; leagueId: string | null; maxPlayers: number; seasonId: string | null; liveSeconds?: number };
+  room: { id: string; code: string; status: string; leagueId: string | null; maxPlayers: number; seasonId: string | null; liveSeconds?: number; randomClubs?: boolean; matchday?: number | null; seasonNum?: number | null };
   members: Member[]; messages: ChatMsg[]; me: { memberId: string; isHost: boolean };
 };
 type Preview = { code: string; status: string; leagueId: string | null; maxPlayers: number; memberCount: number; hostNick: string | null };
@@ -108,12 +108,18 @@ export default function RoomPage() {
       } catch { /* без Realtime работает опрос ниже */ }
     })();
 
-    // Страховка: если Realtime недоступен или событие потерялось — обновляемся раз в 8 секунд
-    const poll = setInterval(() => { if (!document.hidden) loadRef.current(); }, 8000);
-    return () => { cancelled = true; clearTimeout(timer); clearInterval(poll); if (ch) sb.removeChannel(ch); };
+    // Страховка: если Realtime недоступен или событие потерялось — обновляемся каждые 3 секунды и при возврате на вкладку
+    const poll = setInterval(() => { if (!document.hidden) loadRef.current(); }, 3000);
+    const onFocus = () => loadRef.current();
+    window.addEventListener("focus", onFocus);
+    return () => { cancelled = true; clearTimeout(timer); clearInterval(poll); window.removeEventListener("focus", onFocus); if (ch) sb.removeChannel(ch); };
   }, [roomId, myMemberId]);
 
-  // ── Сезон создан: настраиваем локальную карьеру и открываем игру ──
+  // ── Сезон идёт: настраиваем локальную карьеру и открываем игру ──
+  // Раньше таймер перехода отменялся при каждом обновлении состояния комнаты (при старте их приходит несколько подряд),
+  // и игрок оставался на лобби до перезагрузки страницы. Теперь переход запускается один раз и живёт до ухода со страницы.
+  const navTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (navTimer.current) clearTimeout(navTimer.current); }, []);
   useEffect(() => {
     if (!state || state.room.status !== "playing" || !state.room.seasonId || startedRef.current) return;
     const me = state.members.find(m => m.id === state.me.memberId);
@@ -126,11 +132,11 @@ export default function RoomPage() {
       cs.setSelectedLeague(league);
       cs.setSelectedClub({ id: me.clubId, name: me.clubId, league: league.name });
       cs.setSeasonId(state.room.seasonId);
-      cs.setMatchday(1);
+      cs.setMatchday(state.room.matchday ?? 1);        // вход в середине сезона: текущий тур комнаты
+      cs.setSeasonNum(state.room.seasonNum ?? 1);
     }
     cs.setRoomCode(code);   // с этого момента игровой экран работает в режиме комнаты (общий ход)
-    const tm = setTimeout(() => router.push("/dashboard"), 1200);
-    return () => clearTimeout(tm);
+    navTimer.current = setTimeout(() => router.push("/dashboard"), 300);
   }, [state, router, code]);
 
   // ── Действия ──
@@ -201,13 +207,14 @@ export default function RoomPage() {
   }
 
   if (phase === "join") {
-    const closed = preview?.status !== "lobby";
+    const closed = preview?.status !== "lobby" && preview?.status !== "playing";
     return (
       <Shell>
         <div className={`${th.card} p-8 max-w-md mx-auto`}>
           <p className={`${th.muted} text-xs uppercase tracking-[0.3em] mb-1`}>{t.roomCode}</p>
           <p className={`${th.accent} text-4xl font-black tracking-[0.3em] font-mono mb-2`}>{code}</p>
           {preview && <p className={`${th.muted} text-sm mb-6`}>{t.roomInfo(preview.hostNick, preview.memberCount, preview.maxPlayers)}</p>}
+          {preview?.status === "playing" && !closed && <p className="text-sm mb-4 font-semibold">{t.random.lateJoin}</p>}
           {closed ? <p>{t.roomStarted}</p> : (
             <>
               <h1 className={`${th.title} text-xl mb-4`}>{t.joinTitle}</h1>
@@ -285,23 +292,31 @@ export default function RoomPage() {
             )}
           </div>
 
-          {/* Живые матчи */}
-          <div className={`${th.card} p-6`}>
-            <h2 className={`${th.title} text-sm uppercase tracking-widest mb-1`}>{t.live.settingTitle}</h2>
-            <p className={`${th.muted} text-xs mb-3`}>{t.live.settingHint}</p>
-            {isHost && !started ? (
-              <select value={state?.room.liveSeconds ?? 45} disabled={busy} className={`${th.input} w-full`}
-                onChange={e => act(() => roomApi(`/${code}/settings`, { body: { liveSeconds: Number(e.target.value) } }))}>
-                {[0, 30, 45, 60, 90, 120].map(n => <option key={n} value={n}>{n === 0 ? t.live.off : t.live.seconds(n)}</option>)}
-              </select>
-            ) : (
-              <p className="font-bold">{(state?.room.liveSeconds ?? 45) === 0 ? t.live.off : t.live.seconds(state?.room.liveSeconds ?? 45)}</p>
-            )}
+          {/* Настройки комнаты: живые матчи и случайные клубы */}
+          <div className={`${th.card} p-6 grid sm:grid-cols-2 gap-6`}>
+            {([
+              { key: "live", title: t.live.settingTitle, hint: t.live.settingHint, on: (state?.room.liveSeconds ?? 45) > 0 },
+              { key: "randomClubs", title: t.random.modeTitle, hint: t.random.modeHint, on: !!state?.room.randomClubs },
+            ] as const).map(o => (
+              <div key={o.key}>
+                <h2 className={`${th.title} text-sm uppercase tracking-widest mb-1`}>{o.title}</h2>
+                <p className={`${th.muted} text-xs mb-3`}>{o.hint}</p>
+                {isHost && !started ? (
+                  <button disabled={busy} onClick={() => act(() => roomApi(`/${code}/settings`, { body: { [o.key]: !o.on } }))}
+                    className={`${o.on ? th.btn : th.btnGhost} !px-6 !py-2`}>{o.on ? t.live.on : t.live.off}</button>
+                ) : <p className="font-bold">{o.on ? t.live.on : t.live.off}</p>}
+              </div>
+            ))}
           </div>
 
           {/* Клубы */}
           <div className={`${th.card} p-6`}>
-            <h2 className={`${th.title} text-sm uppercase tracking-widest mb-3`}>{t.clubsTitle}</h2>
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <h2 className={`${th.title} text-sm uppercase tracking-widest`}>{t.clubsTitle}</h2>
+              {leagueId && !started && (
+                <button className={`${th.btnGhost} !py-1.5 !px-4 text-sm`} disabled={busy} onClick={() => act(() => roomApi(`/${code}/club/random`, { body: {} }))}>{t.random.btn}</button>
+              )}
+            </div>
             {!leagueId ? <p className={`${th.muted} text-sm`}>{t.clubsNeedLeague}</p> : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
                 {clubs.map(c => {

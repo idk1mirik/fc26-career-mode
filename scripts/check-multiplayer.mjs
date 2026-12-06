@@ -18,10 +18,15 @@ for (const [rel, expected] of Object.entries(manifest)) {
   const hash = crypto.createHash("sha256").update(Buffer.from(content, "latin1")).digest("hex");
   if (hash !== expected) different.push(rel);
 }
+// Файлы, которые больше не нужны: при распаковке архива они не удаляются сами — их надо удалить вручную
+const OBSOLETE = ["app/api/rooms/[code]/tour/expire/route.ts"];
+const stale = OBSOLETE.filter(rel => fs.existsSync(path.join(root, rel)));
 const total = Object.keys(manifest).length;
 console.log(`Проверено файлов: ${total}. На месте и совпадают: ${total - missing.length - different.length}.`);
 if (missing.length) console.log(`\nНЕТ ФАЙЛОВ (${missing.length}):\n  ` + missing.join("\n  "));
 if (different.length) console.log(`\nОТЛИЧАЮТСЯ от ожидаемой версии (${different.length}):\n  ` + different.join("\n  "));
-if (!missing.length && !different.length) { console.log("\nВсё в порядке: все файлы мультиплеера на месте."); process.exit(0); }
+if (stale.length) console.log(`\nУДАЛИ ВРУЧНУЮ (устарели, таймера в игре больше нет):\n  ` + stale.join("\n  "));
+if (!missing.length && !different.length && !stale.length) { console.log("\nВсё в порядке: все файлы мультиплеера на месте."); process.exit(0); }
+if (!missing.length && !different.length) process.exit(1);
 console.log("\nЧто делать: распакуй fc26_multiplayer_ALL.zip в папку проекта с заменой ВСЕХ файлов («Заменить»/«Replace all»), затем запусти проверку ещё раз.");
 process.exit(1);

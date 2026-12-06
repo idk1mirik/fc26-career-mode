@@ -6,7 +6,7 @@ import { bootRoutes } from "./harness.mjs";
 import { db, resetDb } from "../fakeSupabase.mjs";
 import { getPlayersByClub } from "@/lib/players";
 import * as readyRoute from "../../app/api/rooms/[code]/tour/ready/route.ts";
-import * as expireRoute from "../../app/api/rooms/[code]/tour/expire/route.ts";
+import * as forceRoute from "../../app/api/rooms/[code]/tour/force/route.ts";
 import * as stateRoute from "../../app/api/rooms/[code]/state/route.ts";
 import leagues from "@/data/leagues.json";
 
@@ -68,16 +68,22 @@ test("готовность: чужак не допускается, состав
   assert.ok(st.room.matchday >= 1);
 });
 
-test("таймер: до дедлайна ход не играется, после — играется один раз для неготовых", { timeout: 200000 }, async () => {
+test("таймеров нет: ход ждёт всех, а хост может сыграть без ожидания (только хост, один раз)", { timeout: 200000 }, async () => {
   await setup();
-  const early = await call(expireRoute, "u2", {});
-  assert.equal(early.status, 409);
-  assert.equal((await early.json()).error, "not_expired");
+  const one = await call(readyRoute, "u2", { ready: true });         // готов только один — ход не начался
+  assert.equal((await one.json()).ticked, false);
+  db.get("rooms")[0].tick_deadline = new Date(Date.now() - 3600_000).toISOString();   // даже «просроченный» дедлайн ничего не запускает
+  assert.equal(db.get("rooms")[0].tick_no, 0);
 
-  db.get("rooms")[0].tick_deadline = new Date(Date.now() - 1000).toISOString();
-  const [a, b] = await Promise.all([call(expireRoute, "u1", {}), call(expireRoute, "u2", {})]);
-  assert.deepEqual([a.status, b.status], [200, 200]);
-  assert.equal(db.get("rooms")[0].tick_no, 1, "ход сыгран больше одного раза");
+  const notHost = await call(forceRoute, "u2", {});
+  assert.equal(notHost.status, 403);
+  assert.equal((await notHost.json()).error, "not_host");
+  assert.equal((await call(forceRoute, "stranger", {})).status, 403);
+  assert.equal(db.get("rooms")[0].tick_no, 0);
+
+  const [a, b] = await Promise.all([call(forceRoute, "u1", {}), call(forceRoute, "u1", {})]);
+  assert.ok([a.status, b.status].includes(200), "хост не смог сыграть ход");
+  assert.equal(db.get("rooms")[0].tick_no, 1, "ход сыгран не один раз");
 });
 
 test("сезон завершён: готовность и таймер отклоняются", { timeout: 200000 }, async () => {
@@ -86,7 +92,7 @@ test("сезон завершён: готовность и таймер откл
   const r = await call(readyRoute, "u1", { ready: true });
   assert.equal(r.status, 409);
   assert.equal((await r.json()).error, "season_finished");
-  assert.equal((await call(expireRoute, "u1", {})).status, 409);
+  assert.equal((await call(forceRoute, "u1", {})).status, 409);
 });
 
 test("менеджеры без матча в ближайшем событии не блокируют ход", { timeout: 200000 }, async () => {

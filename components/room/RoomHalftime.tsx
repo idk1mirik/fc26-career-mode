@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { getRoom, roomError } from "@/lib/i18nRoom";
 import { getRoomTheme } from "./roomTheme";
-import { formatMmSs, type LivePublic, type LiveOrders, type LightPlayer } from "@/lib/useRoomTour";
+import type { LivePublic, LiveOrders, LightPlayer } from "@/lib/useRoomTour";
 import { TACTICS } from "@/lib/tactics";
 import { MAX_TOTAL_SUBS } from "@/lib/liveMatch";
 import type { Locale } from "@/lib/i18n";
@@ -12,8 +12,8 @@ import type { Locale } from "@/lib/i18n";
 const ICON: Record<string, string> = { goal: "⚽", yellow: "🟨", red: "🟥", substitution: "🔁", injury: "🩹" };
 const low = (s: string) => s.toLowerCase();
 
-export default function RoomHalftime({ live, myClub, defaultTactic, locale, theme, secondsLeft, busy, error, onSubmit }: {
-  live: LivePublic; myClub: string; defaultTactic: string; locale: Locale; theme: string; secondsLeft: number | null; busy: boolean; error: string;
+export default function RoomHalftime({ live, myClub, defaultTactic, locale, theme, busy, error, onSubmit }: {
+  live: LivePublic; myClub: string; defaultTactic: string; locale: Locale; theme: string; busy: boolean; error: string;
   onSubmit: (orders: LiveOrders, ready: boolean) => Promise<void>;
 }) {
   const t = getRoom(locale);
@@ -51,7 +51,6 @@ export default function RoomHalftime({ live, myClub, defaultTactic, locale, them
           <p className="text-lg font-black">{nameOf(match.home)} {match.score.home}–{match.score.away} {nameOf(match.away)}</p>
           <p className={`${th.muted} text-xs`}>{match.competitionName}{match.roundName ? ` · ${match.roundName}` : ""}</p>
         </div>
-        {secondsLeft !== null && <span className={`font-mono text-lg ${secondsLeft <= 10 ? "text-red-400" : th.muted}`}>{formatMmSs(secondsLeft)}</span>}
       </div>
 
       <ul className="text-sm space-y-0.5 mb-4">

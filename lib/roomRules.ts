@@ -37,6 +37,13 @@ export function roomMaxPlayers(leagueId: string | null | undefined): number {
   return leagueId ? leagueCapacity(leagueId) : MAX_PLAYERS_NO_LEAGUE;
 }
 
+/** Случайный свободный клуб лиги (taken — уже занятые, регистр не важен). null — свободных нет. */
+export function pickRandomClub(leagueId: string | null | undefined, taken: Iterable<string>, rand: (n: number) => number = n => globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % n): string | null {
+  const busy = new Set([...taken].map(c => String(c).toLowerCase()));
+  const free = leagueClubs(leagueId).filter(c => !busy.has(c.toLowerCase()));
+  return free.length ? free[rand(free.length)] : null;
+}
+
 // ── Код комнаты ───────────────────────────────────────────────────────────────
 export function generateRoomCode(): string {
   const bytes = new Uint8Array(6);

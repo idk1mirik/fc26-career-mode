@@ -975,7 +975,7 @@ export default function DashboardPage() {
         )}
         {roomCode && tour.state?.room.live && tour.me?.clubId && (
           <RoomHalftime live={tour.state.room.live} myClub={tour.me.clubId} defaultTactic={tactic} locale={locale as "en" | "ru"} theme={theme}
-            secondsLeft={tour.secondsLeft} busy={tour.busy} error={tour.error} onSubmit={tour.submitOrders} />
+            busy={tour.busy} error={tour.error} onSubmit={tour.submitOrders} />
         )}
         {roomCode && tour.me && (
           <RoomChatDock messages={tour.messages} myNick={tour.me.nick} locale={locale as "en" | "ru"} theme={theme} onSend={tour.sendMessage} />

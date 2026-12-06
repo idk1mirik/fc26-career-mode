@@ -18,18 +18,13 @@ export interface LiveOrders { tactic: string; subs: { outId: string; inId: strin
 
 export interface TourMember { id: string; nick: string; clubId: string | null; tickReady: boolean; isHost: boolean }
 export interface TourState {
-  room: { id: string; code: string; status: string; seasonId: string | null; tickNo: number; tickState: "idle" | "running" | "halftime"; liveSeconds: number; nextInvolved: string[] | null; live: LivePublic | null; tickDeadline: string | null; tickSeconds: number; seasonFinished: boolean; matchday: number | null };
+  room: { id: string; code: string; status: string; seasonId: string | null; seasonNum: number | null; randomClubs: boolean; tickNo: number; tickState: "idle" | "running" | "halftime"; liveSeconds: number; nextInvolved: string[] | null; live: LivePublic | null; tickDeadline: string | null; tickSeconds: number; seasonFinished: boolean; matchday: number | null };
   serverNow: string;
   members: TourMember[];
   messages: ChatMsg[];
   me: { memberId: string; isHost: boolean; nextRoomCode: string | null };
 }
 export interface RoomSetup { tactic: string; lineupIds: string[]; layout: unknown }
-
-export function formatMmSs(sec: number): string {
-  const m = Math.floor(sec / 60), s = sec % 60;
-  return `${m}:${String(s).padStart(2, "0")}`;
-}
 
 function mergeMessages(prev: ChatMsg[], next: ChatMsg[]): ChatMsg[] {
   const map = new Map<number, ChatMsg>();
@@ -43,15 +38,11 @@ export function useRoomTour(code: string | null) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [messages, setMessages] = useState<ChatMsg[]>([]);
-  const [now, setNow] = useState(() => Date.now());
-  const skew = useRef(0);
-  const expiredFor = useRef<number | null>(null);
 
   const load = useCallback(async () => {
     if (!code) return;
     try {
       const s = await roomApi<TourState>(`/${code}/state`);
-      skew.current = Date.parse(s.serverNow) - Date.now();
       setState(s); setError("");
       setMessages(prev => mergeMessages(prev, s.messages ?? []));
     } catch (e: any) { setError(e?.code ?? "server_error"); }
@@ -79,31 +70,27 @@ export function useRoomTour(code: string | null) {
           .subscribe();
       } catch { /* остаётся опрос */ }
     })();
-    const poll = setInterval(() => { if (!document.hidden) loadRef.current(); }, 4000);
-    const clock = setInterval(() => setNow(Date.now()), 1000);
-    return () => { cancelled = true; clearTimeout(timer); clearInterval(poll); clearInterval(clock); if (ch) sb.removeChannel(ch); };
+    const poll = setInterval(() => { if (!document.hidden) loadRef.current(); }, 3000);
+    const onFocus = () => loadRef.current();
+    window.addEventListener("focus", onFocus);
+    return () => { cancelled = true; clearTimeout(timer); clearInterval(poll); window.removeEventListener("focus", onFocus); if (ch) sb.removeChannel(ch); };
   }, [code, roomId]);
 
-  const deadline = state?.room.tickDeadline ? Date.parse(state.room.tickDeadline) : null;
-  const secondsLeft = deadline ? Math.max(0, Math.ceil((deadline - (now + skew.current)) / 1000)) : null;
   const me = state?.members.find(m => m.id === state.me.memberId) ?? null;
-
-  // Время вышло — просим сервер сыграть ход (любой клиент; сервер сам проверит дедлайн и сыграет ровно один раз)
-  useEffect(() => {
-    if (!code || !state || state.room.seasonFinished || state.room.tickState === "running" || secondsLeft !== 0) return;
-    if (expiredFor.current === state.room.tickNo) return;
-    expiredFor.current = state.room.tickNo;
-    const t = setTimeout(async () => {
-      try { await roomApi(`/${code}/tour/expire`, { body: {} }); } catch { /* уже сыгран или рано — подхватит опрос */ }
-      loadRef.current();
-    }, Math.random() * 1500);
-    return () => clearTimeout(t);
-  }, [code, state, secondsLeft]);
 
   const setReady = useCallback(async (ready: boolean, setup?: RoomSetup) => {
     if (!code) return;
     setBusy(true); setError("");
     try { await roomApi(`/${code}/tour/ready`, { body: { ready, setup } }); }
+    catch (e: any) { setError(e?.code ?? "server_error"); }
+    finally { await loadRef.current(); setBusy(false); }
+  }, [code]);
+
+  // Хост играет ход, не дожидаясь неготовых (таймеров нет — это запасной выход, если кто-то отошёл)
+  const forceTick = useCallback(async () => {
+    if (!code) return;
+    setBusy(true); setError("");
+    try { await roomApi(`/${code}/tour/force`, { body: {} }); }
     catch (e: any) { setError(e?.code ?? "server_error"); }
     finally { await loadRef.current(); setBusy(false); }
   }, [code]);
@@ -129,5 +116,5 @@ export function useRoomTour(code: string | null) {
     finally { await loadRef.current(); setBusy(false); }
   }, [code]);
 
-  return { state, me, messages, sendMessage, secondsLeft, busy, error, setReady, submitOrders, startNextSeason, reload: load };
+  return { state, me, messages, sendMessage, busy, error, setReady, submitOrders, startNextSeason, forceTick, reload: load };
 }

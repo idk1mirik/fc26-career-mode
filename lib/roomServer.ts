@@ -1,6 +1,6 @@
 // lib/roomServer.ts — общие помощники серверных маршрутов комнат (авторизация, ошибки, состояние).
 import { getAdmin } from "@/lib/supabaseAdmin";
-import { CODE_RE, normalizeCode, encodeEvent, type SystemEvent } from "@/lib/roomRules";
+import { CODE_RE, normalizeCode, encodeEvent, pickRandomClub, type SystemEvent } from "@/lib/roomRules";
 
 export class ApiError extends Error {
   constructor(public status: number, public code: string) { super(code); }
@@ -43,7 +43,7 @@ export async function requireUser(req: Request): Promise<string> {
 export interface RoomRow {
   id: string; code: string; host_user_id: string; league_id: string | null;
   max_players: number; status: "lobby" | "starting" | "playing" | "rolled" | "closed"; season_id: string | null;
-  tick_state: "idle" | "running" | "halftime"; live_seconds: number; live: any; next_involved: string[] | null; tick_no: number; tick_deadline: string | null; tick_seconds: number; season_finished: boolean;
+  tick_state: "idle" | "running" | "halftime"; live_seconds: number; live: any; random_clubs: boolean; next_involved: string[] | null; tick_no: number; tick_deadline: string | null; tick_seconds: number; season_finished: boolean;
 }
 export interface MemberRow {
   id: string; room_id: string; user_id: string; nick: string; club_id: string | null; ready: boolean; tick_ready: boolean; next_room_code: string | null; joined_at: string;
@@ -56,6 +56,24 @@ export async function loadRoom(rawCode: string): Promise<RoomRow> {
   if (error) throw error;
   if (!data || data.status === "closed") throw new ApiError(404, "room_not_found");
   return data as RoomRow;
+}
+
+/**
+ * Даёт игроку случайный свободный клуб лиги комнаты. Два одновременных вызова могут выбрать один клуб — уникальный индекс
+ * в БД пропустит одного, второй пробует ещё раз. null — свободных клубов нет.
+ */
+export async function assignRandomClub(room: RoomRow, memberId: string): Promise<string | null> {
+  const db = getAdmin();
+  for (let i = 0; i < 8; i++) {
+    const members = await loadMembers(room.id);
+    const taken = members.filter(m => m.id !== memberId && m.club_id).map(m => m.club_id as string);
+    const club = pickRandomClub(room.league_id, taken);
+    if (!club) return null;
+    const { error } = await db.from("room_members").update({ club_id: club, ready: false }).eq("id", memberId);
+    if (!error) return club;
+    if (mapDbError(error)?.code !== "club_taken") throw error;
+  }
+  return null;
 }
 
 export async function loadMembers(roomId: string): Promise<MemberRow[]> {
@@ -123,15 +141,17 @@ export async function buildState(room: RoomRow, userId: string) {
   if (!me) throw new ApiError(403, "not_member");
   // Номер ближайшего тура лиги — из сезона комнаты (сервер единственный источник истины)
   let matchday: number | null = null;
+  let seasonNum: number | null = null;
   if (room.season_id) {
-    const { data: s } = await getAdmin().from("seasons").select("matchday").eq("id", room.season_id).maybeSingle();
+    const { data: s } = await getAdmin().from("seasons").select("matchday, season_num").eq("id", room.season_id).maybeSingle();
     matchday = s?.matchday ?? null;
+    seasonNum = s?.season_num ?? null;
   }
   return {
     room: {
       id: room.id, code: room.code, status: room.status, leagueId: room.league_id, maxPlayers: room.max_players, seasonId: room.season_id,
       tickNo: room.tick_no ?? 0, tickState: room.tick_state ?? "idle", tickDeadline: room.tick_deadline ?? null,
-      tickSeconds: room.tick_seconds ?? 120, seasonFinished: !!room.season_finished, matchday,
+      tickSeconds: room.tick_seconds ?? 120, seasonFinished: !!room.season_finished, matchday, seasonNum, randomClubs: !!room.random_clubs,
       liveSeconds: room.live_seconds ?? 0, live: publicLive(room, members), nextInvolved: Array.isArray(room.next_involved) ? room.next_involved : null,
     },
     serverNow: new Date().toISOString(),

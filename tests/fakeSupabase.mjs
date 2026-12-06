@@ -12,7 +12,7 @@ const DEFAULTS = {
   cup_fixtures: { played: false, is_bye: false },
   competitions: { status: "active", current_round: 1 },
   contracts: {}, transfers: {}, notifications: { read: false },
-  rooms: { status: "lobby", tick_state: "idle", tick_no: 0, tick_seconds: 120, season_finished: false, live_seconds: 0, live: null },
+  rooms: { status: "lobby", tick_state: "idle", tick_no: 0, tick_seconds: 120, season_finished: false, live_seconds: 0, live: null, random_clubs: false },
   room_members: { ready: false, tick_ready: false },
 };
 const NOT_NULL = {
@@ -102,14 +102,21 @@ class Query {
           const ex = rows.find(r => cols.every(c => eqLoose(r[c], row[c])));
           if (ex) { Object.assign(ex, Object.fromEntries(Object.entries(row).filter(([k]) => k !== "id" || row.id))); out.push(ex); continue; }
         }
-        if (this.op === "insert" && UNIQUE[this.table] && rows.some(r => UNIQUE[this.table].every(c => eqLoose(r[c], row[c])))) {
-          return { data: null, error: err(`duplicate key value violates unique constraint on ${this.table}`, "23505"), count: null };
+        if (this.op === "insert") {
+          const clash = clashes(this.table, rows, row, null);
+          if (clash) return { data: null, error: err(`duplicate key value violates unique constraint "${clash}"`, "23505"), count: null };
         }
         rows.push(row); out.push(row);
       }
       data = this.returning ? clone(out) : null;
     } else if (this.op === "update") {
-      const m = match(); m.forEach(r => Object.assign(r, clone(this.payload)));
+      const m = match();
+      // уникальный ключ при обновлении: если новый ключ уже занят другой строкой — ошибка, ничего не меняется (как в БД)
+      for (const r of m) {
+        const clash = clashes(this.table, rows, { ...r, ...clone(this.payload) }, r);
+        if (clash) return { data: null, error: err(`duplicate key value violates unique constraint "${clash}"`, "23505"), count: null };
+      }
+      m.forEach(r => Object.assign(r, clone(this.payload)));
       data = this.returning ? clone(m) : null;
     } else if (this.op === "delete") {
       const m = new Set(match()); const keep = rows.filter(r => !m.has(r)); rows.length = 0; rows.push(...keep);
@@ -124,7 +131,25 @@ class Query {
   }
 }
 // Уникальные ключи, на которые опирается код (insert нарушает их так же, как настоящая БД)
-const UNIQUE = { squad_overrides: ["season_id", "player_id"] };
+// Уникальные ограничения (как в sql/001): name попадает в текст ошибки, на него опирается mapDbError.
+// NULL в ключе уникальность не нарушает (клуб игрока может быть не выбран).
+const norm = v => (v == null ? null : String(v));
+const UNIQUE = {
+  squad_overrides: [{ name: "squad_overrides_season_id_player_id_key", key: r => (r.season_id != null && r.player_id != null ? `${r.season_id}|${r.player_id}` : null) }],
+  room_members: [
+    { name: "room_members_club_uq", key: r => (r.club_id == null ? null : `${r.room_id}|${norm(r.club_id)}`) },
+    { name: "room_members_nick_uq", key: r => (r.nick == null ? null : `${r.room_id}|${String(r.nick).toLowerCase()}`) },
+    { name: "room_members_room_id_user_id_key", key: r => (r.user_id == null ? null : `${r.room_id}|${r.user_id}`) },
+  ],
+};
+/** Имя нарушенного ограничения или null. self — строка, которая обновляется (её саму не считаем). */
+const clashes = (table, rows, row, self) => {
+  for (const u of UNIQUE[table] ?? []) {
+    const k = u.key(row);
+    if (k != null && rows.some(r => r !== self && u.key(r) === k)) return u.name;
+  }
+  return null;
+};
 
 // RPC комнат (sql/002_room_tour.sql) — те же правила, что в SQL-функциях
 async function rpc(name, a = {}) {
@@ -138,6 +163,14 @@ async function rpc(name, a = {}) {
     room.tick_state = "idle"; room.tick_no += 1; room.season_finished = !!a.p_finished;
     room.tick_deadline = a.p_finished ? null : new Date(Date.now() + a.p_seconds * 1000).toISOString();
     tbl("room_members").filter(m => m.room_id === room.id).forEach(m => { m.tick_ready = false; });
+    return { data: null, error: null };
+  }
+  if (name === "set_room_league") {            // sql/001: смена лиги с проверкой вместимости и сбросом клубов
+    const r = tbl("rooms").find(x => x.id === a.p_room);
+    const ms = tbl("room_members").filter(m => m.room_id === a.p_room);
+    if (ms.length > a.p_max) return { data: null, error: err("league_too_small", "P0001") };
+    r.league_id = a.p_league; r.max_players = a.p_max;
+    ms.forEach(m => { m.club_id = null; m.ready = false; });
     return { data: null, error: null };
   }
   if (name === "release_room_tick" && room) { room.tick_state = "idle"; return { data: null, error: null }; }

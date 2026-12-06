@@ -4,7 +4,7 @@
 import { getAdmin } from "@/lib/supabaseAdmin";
 import { checkStart } from "@/lib/roomRules";
 import { POST as createSeason } from "@/app/api/season/route";
-import { ApiError, handle, requireUser, loadRoom, loadMembers, requireHost, systemMessage } from "@/lib/roomServer";
+import { ApiError, handle, requireUser, loadRoom, loadMembers, requireHost, systemMessage, assignRandomClub } from "@/lib/roomServer";
 
 export async function POST(req: Request, ctx: { params: Promise<{ code: string }> }) {
   return handle(async () => {
@@ -14,7 +14,14 @@ export async function POST(req: Request, ctx: { params: Promise<{ code: string }
     requireHost(room, userId);
     if (room.status === "playing" && room.season_id) return Response.json({ ok: true, seasonId: room.season_id });
 
-    const members = await loadMembers(room.id);
+    let members = await loadMembers(room.id);
+    if (room.random_clubs && room.league_id && members.some(m => !m.club_id)) {
+      // Игрок без клуба и не мог нажать «Готов»: клуб ему выдаёт хост случайно, и он считается согласным
+      for (const m of members.filter(x => !x.club_id)) {
+        if (await assignRandomClub(room, m.id)) await getAdmin().from("room_members").update({ ready: true }).eq("id", m.id);
+      }
+      members = await loadMembers(room.id);
+    }
     const check = checkStart(room.league_id, members, room.host_user_id);
     if (!check.ok) throw new ApiError(409, `start_${check.reason}`);
 

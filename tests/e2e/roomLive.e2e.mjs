@@ -8,7 +8,7 @@ import { clearActorCache } from "@/lib/actor";
 import { runRoomTick } from "@/lib/roomTick";
 import { finishLiveEvent } from "@/lib/roomLive";
 import * as orders from "../../app/api/rooms/[code]/live/orders/route.ts";
-import * as expire from "../../app/api/rooms/[code]/tour/expire/route.ts";
+import * as force from "../../app/api/rooms/[code]/tour/force/route.ts";
 import * as stateRoute from "../../app/api/rooms/[code]/state/route.ts";
 import leagues from "@/data/leagues.json";
 
@@ -58,7 +58,6 @@ test("перерыв: первый тайм сыгран, матч челове�
   assert.ok(m.state.events.every(e => e.minute <= 45), "в перерыве есть события второго тайма");
   assert.equal(m.view.homeOn.length, 11); assert.equal(m.view.awayOn.length, 11);
   assert.ok(m.view.homeBench.length >= 5 && m.view.awayBench.length >= 5);
-  assert.ok(r.tick_deadline && new Date(r.tick_deadline) > new Date());
   assert.ok(db.get("fixtures").filter(f => f.matchday === db.get("seasons")[0].matchday).every(f => !f.played), "матчи тура сыграны до конца перерыва");
 
   // клиент видит перерыв, но не приказы соперника
@@ -111,16 +110,17 @@ test("приказы: замена и тактика применяются во
   assert.equal(db.get("seasons")[0].matchday, 2);
 });
 
-test("время перерыва вышло: второй тайм играется без приказов, один раз", { timeout: 200000 }, async () => {
+test("перерыв без таймера: сам не заканчивается, хост может сыграть второй тайм без ожидания", { timeout: 200000 }, async () => {
   await setup();
   await toLeagueHalftime();
-  const early = await call(expire, "u1", {});
-  assert.equal(early.status, 409);
-  assert.equal((await early.json()).error, "not_expired");
+  room().tick_deadline = new Date(Date.now() - 3600_000).toISOString();     // «просроченный» дедлайн ничего не меняет
+  assert.equal(room().tick_state, "halftime");
+  const notHost = await call(force, "u2", {});
+  assert.equal(notHost.status, 403);
+  assert.equal(room().tick_state, "halftime");
   const before = room().tick_no;
-  room().tick_deadline = new Date(Date.now() - 1000).toISOString();
-  const [x, y] = await Promise.all([call(expire, "u1", {}), call(expire, "u2", {})]);
-  assert.deepEqual([x.status, y.status], [200, 200]);
+  const [x, y] = await Promise.all([call(force, "u1", {}), call(force, "u1", {})]);
+  assert.equal([x.status, y.status].filter(s => s === 200).length >= 1, true);
   assert.equal(room().tick_no, before + 1, "ход сыгран больше одного раза");
   assert.equal(room().tick_state, "idle");
   assert.ok(db.get("fixtures").filter(f => f.matchday === 1).every(f => f.played));
