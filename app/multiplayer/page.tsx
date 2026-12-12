@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useCareerStore } from "@/app/store/careerStore";
 import { roomApi, NICK_STORAGE_KEY } from "@/lib/roomClient";
 import { roomError } from "@/lib/i18nRoom";
+import RoomLists from "@/components/room/RoomLists";
 
 // ─── PARTICLES (Classic) ──────────────────────────────────────────────────────
 function Particles() {
@@ -659,6 +660,9 @@ export default function MultiplayerPage() {
             );
           })()}
         </div>
+
+        {/* Мои и открытые комнаты */}
+        <RoomLists theme={theme} locale={locale as "en" | "ru"} />
 
         {/* Footer */}
         <div className="text-center mt-12 anim-in anim-d5">

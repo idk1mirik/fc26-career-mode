@@ -19,6 +19,12 @@ export interface RoomCopy {
     host: (n: string) => string; league: (l: string) => string; start: () => string; round: (n: number) => string;
   };
   random: { btn: string; modeTitle: string; modeHint: string; lateJoin: string };
+  alerts: { roundPlayed: (n: number) => string; halftime: string; waiting: string; seasonFinished: string; newPlayer: (nick: string) => string; soundOn: string; soundOff: string };
+  lists: {
+    mineTitle: string; openTitle: string; noneMine: string; noneOpen: string; open: string; join: string; players: (n: number, max: number) => string;
+    hostBy: (n: string) => string; seasonDone: string; moved: string; inGame: string; inLobby: string; loading: string;
+    publicTitle: string; publicHint: string; makeHost: string; backToGame: string;
+  };
   live: {
     title: string; halftime: string; yourSide: string; tactic: string; subsTitle: string; subsLeft: (n: number) => string; addSub: string; removeSub: string;
     out: string; inn: string; ready: string; notReady: string; waiting: string; readyChip: string; othersPlaying: string; noEvents: string; secret: string;
@@ -47,6 +53,12 @@ const EN: RoomCopy = {
   event: {
     join: n => `${n} joined`, leave: n => `${n} left`, kick: n => `${n} was removed`,
     host: n => `${n} is the host now`, league: l => `League: ${l}`, start: () => "The season has started", round: n => `Round ${n} played`,
+  },
+  alerts: { roundPlayed: n => `Round ${n} played`, halftime: "Half-time in your match", waiting: "Everyone is waiting for you", seasonFinished: "The season is finished", newPlayer: nick => `${nick} joined the room`, soundOn: "Sound on", soundOff: "Sound off" },
+  lists: {
+    mineTitle: "Your rooms", openTitle: "Open rooms", noneMine: "You are not in any room yet.", noneOpen: "No open rooms right now.", open: "Continue", join: "Join",
+    players: (n, m) => `${n}/${m} players`, hostBy: n => `host ${n}`, seasonDone: "season finished", moved: "moved to a new room", inGame: "in game", inLobby: "in lobby", loading: "Loading…",
+    publicTitle: "Open room", publicHint: "Show this room in the list of open rooms so anyone can join, even in the middle of the season.", makeHost: "Make host", backToGame: "Back to the game",
   },
   random: { btn: "🎲 Random club", modeTitle: "Random clubs", modeHint: "Everyone who joins gets a random free club of the chosen league.", lateJoin: "The game is already running. You will get a random free club." },
   live: {
@@ -94,6 +106,12 @@ const RU: RoomCopy = {
   event: {
     join: n => `${n} зашёл в комнату`, leave: n => `${n} вышел`, kick: n => `${n} исключён`,
     host: n => `${n} теперь хост`, league: l => `Лига: ${l}`, start: () => "Сезон начался", round: n => `Ход ${n} сыгран`,
+  },
+  alerts: { roundPlayed: n => `Ход ${n} сыгран`, halftime: "Перерыв в твоём матче", waiting: "Все ждут тебя", seasonFinished: "Сезон завершён", newPlayer: nick => `${nick} вошёл в комнату`, soundOn: "Звук включён", soundOff: "Звук выключен" },
+  lists: {
+    mineTitle: "Твои комнаты", openTitle: "Открытые комнаты", noneMine: "Ты пока не состоишь ни в одной комнате.", noneOpen: "Открытых комнат сейчас нет.", open: "Продолжить", join: "Войти",
+    players: (n, m) => `игроков ${n}/${m}`, hostBy: n => `хост ${n}`, seasonDone: "сезон завершён", moved: "перешла в новую комнату", inGame: "идёт игра", inLobby: "лобби", loading: "Загрузка…",
+    publicTitle: "Открытая комната", publicHint: "Показывать комнату в списке открытых, чтобы любой мог войти, даже в середине сезона.", makeHost: "Сделать хостом", backToGame: "Вернуться в игру",
   },
   random: { btn: "🎲 Случайный клуб", modeTitle: "Случайные клубы", modeHint: "Каждому вошедшему достаётся случайный свободный клуб выбранной лиги.", lateJoin: "Игра уже идёт. Тебе достанется случайный свободный клуб." },
   live: {

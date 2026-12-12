@@ -60,7 +60,7 @@ test("список разрешённых без охранника не уст�
 test("маршруты комнат не доверяют клиенту: каждый проверяет пользователя по токену", () => {
   for (const file of routes(path.join(ROOT, "app/api/rooms"))) {
     const src = fs.readFileSync(file, "utf8");
-    if (rel(file) === "api/rooms/[code]") continue;                               // публичный предпросмотр
+    if (rel(file) === "api/rooms/[code]" || rel(file) === "api/rooms/public") continue;   // публичные данные: предпросмотр комнаты и список открытых комнат
     assert.ok(src.includes("requireUser"), `${rel(file)} не вызывает requireUser`);
   }
 });

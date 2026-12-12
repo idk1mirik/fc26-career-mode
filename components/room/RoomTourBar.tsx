@@ -9,8 +9,9 @@ import { getRoomTheme } from "./roomTheme";
 import type { useRoomTour } from "@/lib/useRoomTour";
 import type { Locale } from "@/lib/i18n";
 
-export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, onToggle }: {
+export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, onToggle, soundOn, onToggleSound }: {
   tour: ReturnType<typeof useRoomTour>; roomCode: string; locale: Locale; theme: string; canReady: boolean; onToggle: () => void;
+  soundOn?: boolean; onToggleSound?: () => void;
 }) {
   const t = getRoom(locale);
   const th = getRoomTheme(theme);
@@ -55,7 +56,10 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
         {isHost && !finished && (!running || halftime) && (
           <button className={th.btnGhost} disabled={tour.busy} onClick={() => tour.forceTick()} title={t.tour.forceHint}>{t.tour.force}</button>
         )}
-        <Link href={`/multiplayer/${roomCode}`} className={th.btnGhost}>{t.tour.lobby}</Link>
+        {onToggleSound && (
+          <button className={th.btnGhost} onClick={onToggleSound} title={soundOn ? t.alerts.soundOn : t.alerts.soundOff} aria-label={soundOn ? t.alerts.soundOn : t.alerts.soundOff}>{soundOn ? "🔔" : "🔕"}</button>
+        )}
+        <Link href={`/multiplayer/${roomCode}?stay=1`} className={th.btnGhost}>{t.tour.lobby}</Link>
       </div>
       <ul className="flex flex-wrap gap-2 mt-3">
         {members.map(m => (

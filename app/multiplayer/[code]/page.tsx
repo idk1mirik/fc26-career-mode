@@ -16,8 +16,8 @@ import { getClubLogo } from "@/lib/images";
 
 type Member = { id: string; nick: string; clubId: string | null; ready: boolean; isHost: boolean };
 type RoomState = {
-  room: { id: string; code: string; status: string; leagueId: string | null; maxPlayers: number; seasonId: string | null; liveSeconds?: number; randomClubs?: boolean; matchday?: number | null; seasonNum?: number | null };
-  members: Member[]; messages: ChatMsg[]; me: { memberId: string; isHost: boolean };
+  room: { id: string; code: string; status: string; leagueId: string | null; maxPlayers: number; seasonId: string | null; liveSeconds?: number; randomClubs?: boolean; isPublic?: boolean; matchday?: number | null; seasonNum?: number | null };
+  members: Member[]; messages: ChatMsg[]; me: { memberId: string; isHost: boolean; nextRoomCode?: string | null };
 };
 type Preview = { code: string; status: string; leagueId: string | null; maxPlayers: number; memberCount: number; hostNick: string | null };
 type Phase = "loading" | "join" | "lobby" | "notfound" | "removed" | "error";
@@ -53,6 +53,9 @@ export default function RoomPage() {
   const [copied, setCopied] = useState(false);
   const wasMember = useRef(false);
   const startedRef = useRef(false);
+  // ?stay=1 — зашли в лобби из игры (посмотреть игроков, передать хоста): обратно в игру не перекидываем
+  const [stay, setStay] = useState(false);
+  useEffect(() => { setStay(new URLSearchParams(window.location.search).has("stay")); }, []);
 
   useEffect(() => { try { setNick(localStorage.getItem(NICK_STORAGE_KEY) ?? ""); } catch {} }, []);
 
@@ -115,13 +118,17 @@ export default function RoomPage() {
     return () => { cancelled = true; clearTimeout(timer); clearInterval(poll); window.removeEventListener("focus", onFocus); if (ch) sb.removeChannel(ch); };
   }, [roomId, myMemberId]);
 
+  // Комната перешла на новый сезон — ведём игрока в его новую комнату
+  const nextCode = state?.me.nextRoomCode ?? null;
+  useEffect(() => { if (nextCode && state?.room.status === "rolled") router.push(`/multiplayer/${nextCode}`); }, [nextCode, state?.room.status, router]);
+
   // ── Сезон идёт: настраиваем локальную карьеру и открываем игру ──
   // Раньше таймер перехода отменялся при каждом обновлении состояния комнаты (при старте их приходит несколько подряд),
   // и игрок оставался на лобби до перезагрузки страницы. Теперь переход запускается один раз и живёт до ухода со страницы.
   const navTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (navTimer.current) clearTimeout(navTimer.current); }, []);
   useEffect(() => {
-    if (!state || state.room.status !== "playing" || !state.room.seasonId || startedRef.current) return;
+    if (stay || !state || state.room.status !== "playing" || !state.room.seasonId || startedRef.current) return;
     const me = state.members.find(m => m.id === state.me.memberId);
     const league = getLeague(state.room.leagueId);
     if (!me?.clubId || !league) return;
@@ -137,7 +144,7 @@ export default function RoomPage() {
     }
     cs.setRoomCode(code);   // с этого момента игровой экран работает в режиме комнаты (общий ход)
     navTimer.current = setTimeout(() => router.push("/dashboard"), 300);
-  }, [state, router, code]);
+  }, [state, router, code, stay]);
 
   // ── Действия ──
   const act = async (fn: () => Promise<unknown>) => {
@@ -265,8 +272,11 @@ export default function RoomPage() {
                   <span className={`text-xs font-bold ${m.ready || m.isHost && m.clubId ? "text-emerald-400" : th.muted}`}>
                     {m.ready ? `✓ ${t.ready}` : m.isHost ? "" : t.notReady}
                   </span>
-                  {isHost && m.id !== me?.id && !started && (
-                    <button className={th.btnDanger} disabled={busy} onClick={() => act(() => roomApi(`/${code}/kick`, { body: { memberId: m.id } }))}>{t.kick}</button>
+                  {isHost && m.id !== me?.id && (
+                    <>
+                      <button className={th.btnGhost + " !py-1 !px-3 text-xs"} disabled={busy} onClick={() => act(() => roomApi(`/${code}/host`, { body: { memberId: m.id } }))}>{t.lists.makeHost}</button>
+                      <button className={th.btnDanger} disabled={busy} onClick={() => act(() => roomApi(`/${code}/kick`, { body: { memberId: m.id } }))}>{t.kick}</button>
+                    </>
                   )}
                 </li>
               ))}
@@ -293,15 +303,16 @@ export default function RoomPage() {
           </div>
 
           {/* Настройки комнаты: живые матчи и случайные клубы */}
-          <div className={`${th.card} p-6 grid sm:grid-cols-2 gap-6`}>
+          <div className={`${th.card} p-6 grid sm:grid-cols-3 gap-6`}>
             {([
-              { key: "live", title: t.live.settingTitle, hint: t.live.settingHint, on: (state?.room.liveSeconds ?? 45) > 0 },
-              { key: "randomClubs", title: t.random.modeTitle, hint: t.random.modeHint, on: !!state?.room.randomClubs },
+              { key: "live", title: t.live.settingTitle, hint: t.live.settingHint, on: (state?.room.liveSeconds ?? 45) > 0, lobbyOnly: true },
+              { key: "randomClubs", title: t.random.modeTitle, hint: t.random.modeHint, on: !!state?.room.randomClubs, lobbyOnly: true },
+              { key: "public", title: t.lists.publicTitle, hint: t.lists.publicHint, on: !!state?.room.isPublic, lobbyOnly: false },
             ] as const).map(o => (
               <div key={o.key}>
                 <h2 className={`${th.title} text-sm uppercase tracking-widest mb-1`}>{o.title}</h2>
                 <p className={`${th.muted} text-xs mb-3`}>{o.hint}</p>
-                {isHost && !started ? (
+                {isHost && (!started || !o.lobbyOnly) ? (
                   <button disabled={busy} onClick={() => act(() => roomApi(`/${code}/settings`, { body: { [o.key]: !o.on } }))}
                     className={`${o.on ? th.btn : th.btnGhost} !px-6 !py-2`}>{o.on ? t.live.on : t.live.off}</button>
                 ) : <p className="font-bold">{o.on ? t.live.on : t.live.off}</p>}
@@ -342,7 +353,9 @@ export default function RoomPage() {
 
           {/* Действия */}
           <div className="flex flex-wrap items-center gap-3">
-            {started ? <p className={`${th.accent} font-bold`}>{t.startedRedirect}</p> : isHost ? (
+            {started ? (stay
+              ? <button className={th.btn} onClick={() => router.push("/dashboard")}>{t.lists.backToGame}</button>
+              : <p className={`${th.accent} font-bold`}>{t.startedRedirect}</p>) : isHost ? (
               <>
                 <button className={th.btn} disabled={busy || !startCheck?.ok} onClick={() => act(() => roomApi(`/${code}/start`, { body: {} }))}>
                   {busy ? t.starting : t.start}

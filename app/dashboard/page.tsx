@@ -42,6 +42,8 @@ import { runTimeline, pickNextAction, stepLeague, stepCup, type DrawInfo, type S
 import RoomTourBar from "@/components/room/RoomTourBar";
 import RoomHalftime from "@/components/room/RoomHalftime";
 import RoomChatDock from "@/components/room/RoomChatDock";
+import HeadToHeadStrip from "@/components/HeadToHeadStrip";
+import { useTurnAlerts } from "@/lib/useTurnAlerts";
 import { useRoomTour } from "@/lib/useRoomTour";
 import { seasonLabel, formatGameDate } from "@/lib/seasonLabel";
 import React from "react";
@@ -493,6 +495,7 @@ export default function DashboardPage() {
   // Кнопки «Играть» здесь превращаются в «Готов»: состав и тактика уходят на сервер, а когда готовы все
   // (или вышел таймер), сервер играет следующее событие календаря для всех сразу.
   const tour = useRoomTour(roomCode);
+  const alerts = useTurnAlerts(tour.state, locale as "en" | "ru");   // звук и мигающая вкладка: ход сыгран, перерыв, ждут тебя
   const roomToggleReady = async () => {
     if (!roomCode || tour.busy) return;
     const isReady = !!tour.me?.tickReady;
@@ -971,7 +974,7 @@ export default function DashboardPage() {
         })()}
 
         {roomCode && (
-          <RoomTourBar tour={tour} roomCode={roomCode} locale={locale as "en" | "ru"} theme={theme} canReady={readyForSeasonSim} onToggle={roomToggleReady} />
+          <RoomTourBar tour={tour} roomCode={roomCode} locale={locale as "en" | "ru"} theme={theme} canReady={readyForSeasonSim} onToggle={roomToggleReady} soundOn={alerts.soundOn} onToggleSound={alerts.toggleSound} />
         )}
         {roomCode && tour.state?.room.live && tour.me?.clubId && (
           <RoomHalftime live={tour.state.room.live} myClub={tour.me.clubId} defaultTactic={tactic} locale={locale as "en" | "ru"} theme={theme}
@@ -985,6 +988,12 @@ export default function DashboardPage() {
 
           {/* LEFT: fixtures + simulate */}
           <div className="xl:col-span-3 space-y-5 fade-in">
+
+            {/* Личные встречи с ближайшим соперником (общее для одиночной игры и комнаты) */}
+            {seasonId && userClub && nextMatch && (
+              <HeadToHeadStrip seasonId={seasonId} club={userClub} locale={locale as "en" | "ru"} theme={theme}
+                opponent={nextMatch.home_club?.toLowerCase() === userClub.toLowerCase() ? nextMatch.away_club : nextMatch.home_club} />
+            )}
 
             {/* Главный игровой блок: либо кубковый матч (если его очередь пришла), либо лига.
                 Кубок ПОЛНОСТЬЮ заменяет лигу на этой неделе — они никогда не показываются одновременно. */}
