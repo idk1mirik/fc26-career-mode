@@ -657,18 +657,18 @@ export function PlayerModal({
   const th = theme === "aurora" || theme === "maleficent" ? theme : "classic";
   const heroTxt = {
     classic: {
-      font: "'Bebas Neue',sans-serif", first: "rgba(255,255,255,0.65)", label: "rgba(255,255,255,0.6)",
-      last: { color: "#fff", textShadow: "0 2px 16px rgba(0,0,0,0.6)", textTransform: "uppercase" as const, fontStyle: "italic" as const },
-      ovr: { color: "#fff", textShadow: `0 0 28px ${ovrColor}, 0 0 60px ${ovrColor}66` },
+      font: "'Bebas Neue',sans-serif", first: "rgba(255,255,255,0.9)", label: "rgba(255,255,255,0.85)",
+      last: { color: "#fff", textShadow: "0 2px 4px rgba(0,0,0,0.8), 0 0 18px rgba(0,0,0,0.6)", textTransform: "uppercase" as const, fontStyle: "italic" as const },
+      ovr: { color: "#fff", textShadow: `0 3px 6px rgba(0,0,0,0.85), 0 0 26px ${ovrColor}` },
     },
     aurora: {
-      font: "'Fraunces',serif", first: "rgba(131,24,67,0.65)", label: "rgba(131,24,67,0.6)",
-      last: { backgroundImage: `linear-gradient(135deg,${clubColor},#ec4899)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" } as React.CSSProperties,
-      ovr: { color: "#fff", WebkitTextStroke: `3px ${ovrColor}`, textShadow: `0 6px 24px ${ovrColor}55`, paintOrder: "stroke fill" as const },
+      font: "'Fraunces',serif", first: "#831843", label: "#831843",
+      last: { color: "#9d174d", textShadow: "0 0 8px #fff, 0 0 4px #fff, 0 1px 0 #fff" } as React.CSSProperties,
+      ovr: { color: ovrColor, WebkitTextStroke: "5px #fff", paintOrder: "stroke fill" as const, textShadow: "0 4px 16px rgba(157,23,77,0.35)" },
     },
     maleficent: {
-      font: "'Share Tech Mono',monospace", first: "rgba(232,121,249,0.7)", label: "rgba(232,121,249,0.7)",
-      last: { backgroundImage: "linear-gradient(180deg,#f5d0fe,#c026d3)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", textTransform: "uppercase" as const, letterSpacing: "0.06em" } as React.CSSProperties,
+      font: "'Share Tech Mono',monospace", first: "#f5d0fe", label: "#f0abfc",
+      last: { color: "#fae8ff", textShadow: "0 0 14px #d946ef, 0 2px 4px #000", textTransform: "uppercase" as const, letterSpacing: "0.06em" } as React.CSSProperties,
       ovr: { color: "#f5d0fe", textShadow: "2px 0 #ef4444, -2px 0 #22d3ee, 0 0 24px #d946ef" },
     },
   }[th];
@@ -718,7 +718,7 @@ export function PlayerModal({
           ...cfg.panel,
           animation: isClosing ? "modalPanelOut 0.25s cubic-bezier(0.4,0,1,1) both" : "modalPanelIn 0.3s cubic-bezier(0.16,1,0.3,1) both",
           maxWidth: 840, width: "100%", maxHeight: "90vh",
-          overflow: "hidden", position: "relative",
+          overflow: "visible", position: "relative",
         }}
         onClick={e => e.stopPropagation()}
       >
@@ -748,14 +748,15 @@ export function PlayerModal({
         </button>
 
         {/* ── HERO: большое фото игрока ── */}
-        <div className="relative shrink-0 h-[290px] sm:h-auto sm:min-h-[500px] sm:w-[330px]" style={{ zIndex: 1 }}>
-          <PlayerBackdrop name={player.name} theme={theme} clubColor={clubColor} variant="modal" />
-          <div style={{ position: "absolute", top: 20, left: 20, right: 56, zIndex: 5, animation: "heroTextIn .5s cubic-bezier(.16,1,.3,1) both" }}>
+        <div className="relative shrink-0 h-[330px] sm:h-auto sm:min-h-[500px] sm:w-[330px] [border-top-right-radius:var(--r)] sm:[border-top-right-radius:0]"
+          style={{ zIndex: 3, ["--r" as string]: `${cfg.panel.borderRadius}px` }}>
+          <PlayerBackdrop name={player.name} theme={theme} clubColor={clubColor} variant="modal" radius={cfg.panel.borderRadius} />
+          <div style={{ position: "absolute", top: 22, left: 22, right: 60, zIndex: 5, animation: "heroTextIn .5s cubic-bezier(.16,1,.3,1) both" }}>
             {firstName && (
-              <div style={{ fontFamily: heroTxt.font, fontSize: 13, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase", color: heroTxt.first }}>{firstName}</div>
+              <div style={{ fontFamily: heroTxt.font, fontSize: 15, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: heroTxt.first, textShadow: th === "aurora" ? "0 0 6px #fff" : "0 1px 3px rgba(0,0,0,0.8)" }}>{firstName}</div>
             )}
             <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.95, fontSize: "clamp(2rem,9vw,2.9rem)", wordBreak: "break-word", ...heroTxt.last }}>{lastName}</div>
-            <div style={{ marginTop: 14, fontFamily: heroTxt.font, fontSize: 10, fontWeight: 900, letterSpacing: "0.4em", textTransform: "uppercase", color: heroTxt.label }}>
+            <div style={{ marginTop: 14, fontFamily: heroTxt.font, fontSize: 12, fontWeight: 900, letterSpacing: "0.3em", textTransform: "uppercase", color: heroTxt.label, textShadow: th === "aurora" ? "0 0 6px #fff" : "0 1px 3px rgba(0,0,0,0.8)" }}>
               ▾ {locale === "ru" ? "Общий" : "Overall"}
             </div>
             <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.9, fontSize: "clamp(3.6rem,17vw,5.6rem)", ...heroTxt.ovr }}>{ovr}</div>
