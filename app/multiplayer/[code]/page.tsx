@@ -13,6 +13,7 @@ import { getRoom, roomError } from "@/lib/i18nRoom";
 import { ensureSession, roomApi, roomSupabase, RoomApiError, NICK_STORAGE_KEY } from "@/lib/roomClient";
 import { checkStart, getLeague, leagueClubs, listLeagues, normalizeCode, NICK_MAX } from "@/lib/roomRules";
 import { getClubLogo } from "@/lib/images";
+import { LeagueSelector, ClubSelector, SettingTile, PickSection, PickerStyles } from "@/components/room/RoomPicker";
 
 type Member = { id: string; nick: string; clubId: string | null; ready: boolean; isHost: boolean };
 type RoomState = {
@@ -27,6 +28,31 @@ function mergeMessages(prev: ChatMsg[], next: ChatMsg[]): ChatMsg[] {
   for (const m of prev) map.set(m.id, m);
   for (const m of next) map.set(m.id, m);
   return [...map.values()].sort((a, b) => a.id - b.id).slice(-200);
+}
+
+// Каркас страницы. Вынесен на уровень модуля: объявленный внутри RoomPage, он становился бы новым компонентом
+// на каждый рендер (опрос состояния раз в 3 секунды) и сбрасывал поиск/анимации в выборе лиги и клуба.
+function Shell({ th, t, locale, children }: { th: ReturnType<typeof getRoomTheme>; t: ReturnType<typeof getRoom>; locale: string; children: React.ReactNode }) {
+  return (
+    <main className={`min-h-screen ${th.page} transition-colors duration-500 relative overflow-hidden`}>
+      <PickerStyles />
+      <div className="absolute inset-0 pointer-events-none opacity-[0.02]"
+        style={{ backgroundImage: "linear-gradient(rgba(255,255,255,1) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,1) 1px,transparent 1px)", backgroundSize: "48px 48px" }} />
+      <div className="relative z-10 max-w-6xl mx-auto px-4 md:px-8 py-6">
+        <div className="flex items-center justify-between gap-3 mb-6">
+          <Link href="/multiplayer" className={`${th.muted} text-sm hover:underline`}>← {t.back}</Link>
+          <div className="flex items-center gap-2">
+            {(["en", "ru"] as const).map(l => (
+              <button key={l} onClick={() => useCareerStore.getState().setLocale(l)}
+                className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest ${locale === l ? th.accent : th.muted}`}>{l}</button>
+            ))}
+            <ThemeToggle />
+          </div>
+        </div>
+        {children}
+      </div>
+    </main>
+  );
 }
 
 export default function RoomPage() {
@@ -180,29 +206,11 @@ export default function RoomPage() {
   const isHost = !!state?.me.isHost;
   const started = state?.room.status === "playing";
 
-  const Shell = ({ children }: { children: React.ReactNode }) => (
-    <main className={`min-h-screen ${th.page} transition-colors duration-500`}>
-      <div className="max-w-6xl mx-auto px-4 md:px-8 py-6">
-        <div className="flex items-center justify-between gap-3 mb-6">
-          <Link href="/multiplayer" className={`${th.muted} text-sm hover:underline`}>← {t.back}</Link>
-          <div className="flex items-center gap-2">
-            {(["en", "ru"] as const).map(l => (
-              <button key={l} onClick={() => useCareerStore.getState().setLocale(l)}
-                className={`px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-widest ${locale === l ? th.accent : th.muted}`}>{l}</button>
-            ))}
-            <ThemeToggle />
-          </div>
-        </div>
-        {children}
-      </div>
-    </main>
-  );
-
-  if (!hydrated || phase === "loading") return <Shell><p className={th.muted}>{t.loading}</p></Shell>;
+  if (!hydrated || phase === "loading") return <Shell th={th} t={t} locale={locale}><p className={th.muted}>{t.loading}</p></Shell>;
 
   if (phase === "notfound" || phase === "removed" || phase === "error") {
     return (
-      <Shell>
+      <Shell th={th} t={t} locale={locale}>
         <div className={`${th.card} p-8 max-w-md mx-auto text-center`}>
           <p className="mb-4">{phase === "notfound" ? t.notFound : phase === "removed" ? t.removed : pageErr}</p>
           {phase === "error"
@@ -216,7 +224,7 @@ export default function RoomPage() {
   if (phase === "join") {
     const closed = preview?.status !== "lobby" && preview?.status !== "playing";
     return (
-      <Shell>
+      <Shell th={th} t={t} locale={locale}>
         <div className={`${th.card} p-8 max-w-md mx-auto`}>
           <p className={`${th.muted} text-xs uppercase tracking-[0.3em] mb-1`}>{t.roomCode}</p>
           <p className={`${th.accent} text-4xl font-black tracking-[0.3em] font-mono mb-2`}>{code}</p>
@@ -240,7 +248,7 @@ export default function RoomPage() {
 
   // ── Лобби ──
   return (
-    <Shell>
+    <Shell th={th} t={t} locale={locale}>
       <div className="grid lg:grid-cols-[1fr_380px] gap-6">
         <div className="space-y-6">
           {/* Код комнаты */}
@@ -284,72 +292,31 @@ export default function RoomPage() {
           </div>
 
           {/* Лига */}
-          <div className={`${th.card} p-6`}>
-            <h2 className={`${th.title} text-sm uppercase tracking-widest mb-1`}>{t.leagueTitle}</h2>
-            <p className={`${th.muted} text-xs mb-3`}>{t.leagueHint}</p>
-            {isHost && !started ? (
-              <select value={leagueId ?? ""} disabled={busy} className={`${th.input} w-full`}
-                onChange={e => e.target.value && act(() => roomApi(`/${code}/league`, { body: { leagueId: e.target.value } }))}>
-                <option value="" disabled>{t.leagueNone}</option>
-                {leagues.map(l => (
-                  <option key={l.id} value={l.id} disabled={l.clubCount < members.length}>
-                    {l.name} · {t.leagueClubs(l.clubCount)}{l.clubCount < members.length ? ` — ${t.leagueTooSmall(members.length)}` : ""}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <p className="font-bold">{getLeague(leagueId)?.name ?? t.leagueNone} <span className={`${th.muted} font-normal text-xs`}>{!isHost && `· ${t.leagueHostOnly}`}</span></p>
-            )}
-          </div>
+          <LeagueSelector theme={themeKey} t={t} leagues={leagues} leagueId={leagueId} memberCount={members.length}
+            canEdit={isHost && !started} busy={busy}
+            onPick={id => act(() => roomApi(`/${code}/league`, { body: { leagueId: id } }))} />
 
-          {/* Настройки комнаты: живые матчи и случайные клубы */}
-          <div className={`${th.card} p-6 grid sm:grid-cols-3 gap-6`}>
-            {([
-              { key: "live", title: t.live.settingTitle, hint: t.live.settingHint, on: (state?.room.liveSeconds ?? 45) > 0, lobbyOnly: true },
-              { key: "randomClubs", title: t.random.modeTitle, hint: t.random.modeHint, on: !!state?.room.randomClubs, lobbyOnly: true },
-              { key: "public", title: t.lists.publicTitle, hint: t.lists.publicHint, on: !!state?.room.isPublic, lobbyOnly: false },
-            ] as const).map(o => (
-              <div key={o.key}>
-                <h2 className={`${th.title} text-sm uppercase tracking-widest mb-1`}>{o.title}</h2>
-                <p className={`${th.muted} text-xs mb-3`}>{o.hint}</p>
-                {isHost && (!started || !o.lobbyOnly) ? (
-                  <button disabled={busy} onClick={() => act(() => roomApi(`/${code}/settings`, { body: { [o.key]: !o.on } }))}
-                    className={`${o.on ? th.btn : th.btnGhost} !px-6 !py-2`}>{o.on ? t.live.on : t.live.off}</button>
-                ) : <p className="font-bold">{o.on ? t.live.on : t.live.off}</p>}
-              </div>
-            ))}
-          </div>
+          {/* Настройки комнаты: живые матчи, случайные клубы, открытая комната */}
+          <PickSection theme={themeKey} eyebrow={t.picker.settingsEyebrow} title={t.picker.settingsTitle}>
+            <div className="grid sm:grid-cols-3 gap-3">
+              {([
+                { key: "live", icon: "⏱️", title: t.live.settingTitle, hint: t.live.settingHint, on: (state?.room.liveSeconds ?? 45) > 0, lobbyOnly: true },
+                { key: "randomClubs", icon: "🎲", title: t.random.modeTitle, hint: t.random.modeHint, on: !!state?.room.randomClubs, lobbyOnly: true },
+                { key: "public", icon: "🌐", title: t.lists.publicTitle, hint: t.lists.publicHint, on: !!state?.room.isPublic, lobbyOnly: false },
+              ] as const).map(o => (
+                <SettingTile key={o.key} theme={themeKey} icon={o.icon} title={o.title} hint={o.hint} on={o.on}
+                  onLabel={t.live.on} offLabel={t.live.off} busy={busy}
+                  editable={isHost && (!started || !o.lobbyOnly)}
+                  onToggle={() => act(() => roomApi(`/${code}/settings`, { body: { [o.key]: !o.on } }))} />
+              ))}
+            </div>
+          </PickSection>
 
           {/* Клубы */}
-          <div className={`${th.card} p-6`}>
-            <div className="flex items-center justify-between gap-3 mb-3">
-              <h2 className={`${th.title} text-sm uppercase tracking-widest`}>{t.clubsTitle}</h2>
-              {leagueId && !started && (
-                <button className={`${th.btnGhost} !py-1.5 !px-4 text-sm`} disabled={busy} onClick={() => act(() => roomApi(`/${code}/club/random`, { body: {} }))}>{t.random.btn}</button>
-              )}
-            </div>
-            {!leagueId ? <p className={`${th.muted} text-sm`}>{t.clubsNeedLeague}</p> : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                {clubs.map(c => {
-                  const owner = owners.get(c);
-                  const mine = owner?.id === me?.id;
-                  const taken = !!owner && !mine;
-                  return (
-                    <button key={c} disabled={busy || taken || started}
-                      onClick={() => act(() => roomApi(`/${code}/club`, { body: { clubId: mine ? null : c } }))}
-                      title={taken ? t.clubTaken(owner!.nick) : mine ? t.clubMine : t.clubFree}
-                      className={`flex items-center gap-2 text-left border rounded-xl px-2.5 py-2 text-xs transition ${mine ? th.chipOn : taken ? th.chipBlocked : th.chipOff}`}>
-                      <img src={getClubLogo(c) || "/logo.png"} alt="" className={`w-6 h-6 object-contain shrink-0 ${taken ? "opacity-40" : ""}`} />
-                      <span className="min-w-0">
-                        <span className="block font-bold truncate">{c}</span>
-                        {taken && <span className="block text-[10px] truncate">{owner!.nick}</span>}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <ClubSelector theme={themeKey} t={t} leagueId={leagueId} clubs={clubs} owners={owners} meId={me?.id}
+            started={started} busy={busy} randomMode={!!state?.room.randomClubs}
+            onToggle={(club, mine) => act(() => roomApi(`/${code}/club`, { body: { clubId: mine ? null : club } }))}
+            onRandom={() => act(() => roomApi(`/${code}/club/random`, { body: {} }))} />
 
           {/* Действия */}
           <div className="flex flex-wrap items-center gap-3">

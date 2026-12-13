@@ -6,7 +6,7 @@ export interface RoomTheme {
 }
 export const ROOM_THEMES: Record<string, RoomTheme> = {
   classic: {
-    page: "bg-slate-950 text-slate-100", card: "bg-slate-900/70 border border-slate-700/60 rounded-2xl",
+    page: "bg-[#04060f] text-slate-100", card: "bg-slate-950/70 border border-white/[0.06] rounded-[28px]",
     title: "text-white font-black tracking-tight", accent: "text-emerald-400", muted: "text-slate-400",
     input: "bg-slate-950 border border-slate-700 text-white placeholder-slate-500 focus:border-emerald-500 outline-none rounded-xl px-4 py-3",
     btn: "bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black rounded-xl px-5 py-3 transition disabled:opacity-40 disabled:cursor-not-allowed",
@@ -16,7 +16,7 @@ export const ROOM_THEMES: Record<string, RoomTheme> = {
     mine: "ring-1 ring-emerald-500/60", rowSystem: "text-slate-500", bubbleMe: "bg-emerald-500/20 text-emerald-50", bubbleOther: "bg-slate-800 text-slate-100",
   },
   aurora: {
-    page: "bg-gradient-to-br from-pink-50 via-violet-50 to-sky-50 text-slate-800", card: "bg-white/80 border border-pink-200 rounded-3xl shadow-sm",
+    page: "bg-gradient-to-br from-pink-50 via-violet-50 to-sky-50 text-slate-800", card: "bg-white/70 border-2 border-pink-100 rounded-[32px] shadow-[0_4px_20px_rgba(236,72,153,0.07)]",
     title: "text-violet-900 font-black tracking-tight", accent: "text-pink-600", muted: "text-slate-500",
     input: "bg-white border border-pink-200 text-slate-800 placeholder-slate-400 focus:border-pink-400 outline-none rounded-2xl px-4 py-3",
     btn: "bg-pink-500 hover:bg-pink-400 text-white font-black rounded-2xl px-5 py-3 transition disabled:opacity-40 disabled:cursor-not-allowed",
@@ -26,7 +26,7 @@ export const ROOM_THEMES: Record<string, RoomTheme> = {
     mine: "ring-1 ring-pink-400", rowSystem: "text-slate-400", bubbleMe: "bg-pink-100 text-pink-900", bubbleOther: "bg-violet-100 text-violet-900",
   },
   maleficent: {
-    page: "bg-[#07030d] text-purple-100", card: "bg-purple-950/30 border border-purple-800/50 rounded-xl",
+    page: "bg-[#04000a] text-purple-100", card: "bg-black/80 border border-purple-900/50 rounded-none",
     title: "text-fuchsia-300 font-black tracking-tight font-mono", accent: "text-fuchsia-400", muted: "text-purple-300/60",
     input: "bg-black/40 border border-purple-800/60 text-purple-100 placeholder-purple-400/40 focus:border-fuchsia-500 outline-none rounded-lg px-4 py-3 font-mono",
     btn: "bg-fuchsia-600 hover:bg-fuchsia-500 text-white font-black rounded-lg px-5 py-3 transition disabled:opacity-40 disabled:cursor-not-allowed",

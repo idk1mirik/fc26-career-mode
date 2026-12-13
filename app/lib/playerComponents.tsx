@@ -1,8 +1,8 @@
 "use client";
 import { memo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { getPlayerPhoto, getPlayerFullPhoto } from "@/lib/images";
 import { getClubLogo } from "@/data/clublogos";
+import { PlayerBackdrop, FaceTile } from "@/components/PlayerArt";
 
 const FLAG_CODE_MAP: Record<string, string> = {
   "ENGLAND": "gb-eng", "SCOTLAND": "gb-sct", "WALES": "gb-wls", "NORTHERN IRELAND": "ie",
@@ -219,8 +219,6 @@ export const PlayerCard = memo(function PlayerCard({
 }: {
   player: any; clubName: string; clubColor: string; theme: string; index: number; onOpen: () => void;
 }) {
-  const [imgError, setImgError] = useState(false);
-
   const isGK = player.position === "GK";
   const stats = isGK
     ? [
@@ -245,6 +243,17 @@ export const PlayerCard = memo(function PlayerCard({
   const ovrColor = getRatingColor(ovr, theme);
   const potColor = getRatingColor(pot, theme);
 
+  // Шапка карточки: БОЛЬШОЕ фото игрока на фоне + мини-карточка, на которой только лицо.
+  const hero = (
+    <div className="relative h-[196px]">
+      <PlayerBackdrop name={player.name} theme={theme} clubColor={clubColor} variant="card" />
+      <div className="absolute left-4 bottom-3 z-10">
+        <FaceTile player={{ ...player, club: player.club || clubName }} theme={theme} clubColor={clubColor} ovrColor={ovrColor} width={92}
+          flag={<FlagImage country={player.nationality || player.nation} size={11} />} />
+      </div>
+    </div>
+  );
+
   if (theme === "classic") {
     return (
       <div
@@ -262,35 +271,7 @@ export const PlayerCard = memo(function PlayerCard({
         <div className="absolute top-0 left-0 right-0 h-[2px]"
           style={{ background: `linear-gradient(90deg, transparent, ${clubColor}80, transparent)` }} />
 
-        <div className="absolute top-4 right-4 z-20 flex flex-col items-center">
-          <span className="font-black text-3xl leading-none font-mono" style={{ color: ovrColor }}>{ovr}</span>
-          <span className="text-[8px] font-black uppercase tracking-widest text-white/20 font-mono">OVR</span>
-        </div>
-        <div className="absolute top-4 left-4 z-20 flex flex-col gap-1.5">
-          <FlagImage country={player.nationality || player.nation} size={16} />
-          <PosBadge pos={player.position || "CM"} theme={theme} />
-        </div>
-
-        <div className="relative h-[180px] flex items-end justify-center overflow-hidden">
-          <div className="absolute bottom-0 w-[120px] h-[120px] rounded-full opacity-15"
-            style={{ background: `radial-gradient(circle, ${clubColor}, transparent)`, filter: "blur(24px)" }} />
-          <div className="relative z-10 w-[110px] h-[130px] flex items-end justify-center pb-2">
-            {!imgError ? (
-              <img
-                src={getPlayerPhoto(player.name)}
-                alt={player.name}
-                onError={() => setImgError(true)}
-                className="object-contain max-h-[120px]"
-                style={{ filter: "drop-shadow(0 8px 12px rgba(0,0,0,0.5))" }}
-                loading="lazy"
-              />
-            ) : (
-              <div className="text-[72px] leading-none select-none opacity-30 pb-2">👤</div>
-            )}
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 h-16 pointer-events-none"
-            style={{ background: "linear-gradient(to top, #0d1117, transparent)" }} />
-        </div>
+        {hero}
 
         <div className="px-5 pb-5">
           <div className="mb-3">
@@ -348,35 +329,7 @@ export const PlayerCard = memo(function PlayerCard({
       >
         <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-[32px]"
           style={{ background: `radial-gradient(ellipse at 50% 0%, ${clubColor}10, transparent 70%)` }} />
-        <div className="absolute top-5 right-5 z-20">
-          <div className="w-12 h-12 rounded-full flex flex-col items-center justify-center"
-            style={{ background: `${ovrColor}18`, border: `1.5px solid ${ovrColor}40` }}>
-            <span className="font-black text-lg leading-none" style={{ color: ovrColor, fontFamily: "'Fraunces',serif" }}>{ovr}</span>
-          </div>
-        </div>
-        <div className="absolute top-5 left-5 z-20 flex flex-col gap-1.5">
-          <FlagImage country={player.nationality || player.nation} size={16} />
-          <PosBadge pos={player.position || "CM"} theme={theme} />
-        </div>
-
-        <div className="relative h-[160px] flex items-end justify-center overflow-hidden">
-          <div className="relative z-10 w-[105px] h-[125px] flex items-end justify-center pb-2">
-            {!imgError ? (
-              <img
-                src={getPlayerPhoto(player.name)}
-                alt={player.name}
-                onError={() => setImgError(true)}
-                className="object-contain max-h-[115px]"
-                style={{ filter: `drop-shadow(0 0 12px ${clubColor}40)` }}
-                loading="lazy"
-              />
-            ) : (
-              <div className="text-[72px] leading-none select-none opacity-20 pb-2">👤</div>
-            )}
-          </div>
-          <div className="absolute bottom-0 left-0 right-0 h-10"
-            style={{ background: "linear-gradient(to top,rgba(255,255,255,0.9),transparent)" }} />
-        </div>
+        {hero}
 
         <div className="px-5 pb-5">
           <div className="mb-4">
@@ -434,38 +387,7 @@ export const PlayerCard = memo(function PlayerCard({
     >
       <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
         style={{ background: `radial-gradient(ellipse at 50% 0%, rgba(232,121,249,0.07), transparent 65%)` }} />
-      <div className="absolute top-3 right-3 z-20">
-        <div className="px-2 py-1 font-black font-mono text-xl leading-none"
-          style={{ color: ovrColor, border: `1px solid ${ovrColor}40`, background: `${ovrColor}10` }}>
-          {ovr}
-        </div>
-        <div className="text-center text-[7px] font-mono font-black text-purple-600/60 uppercase tracking-widest mt-0.5">OVR</div>
-      </div>
-      <div className="absolute top-3 left-3 z-20 flex flex-col gap-1.5">
-        <FlagImage country={player.nationality || player.nation} size={16} />
-        <PosBadge pos={player.position || "CM"} theme={theme} />
-      </div>
-
-      <div className="relative h-[165px] flex items-end justify-center overflow-hidden">
-        <div className="absolute bottom-0 w-32 h-20 opacity-20"
-          style={{ background: `radial-gradient(ellipse, ${clubColor}80, transparent)`, filter: "blur(16px)" }} />
-        <div className="relative z-10 w-[105px] h-[130px] flex items-end justify-center pb-2">
-          {!imgError ? (
-            <img
-              src={getPlayerPhoto(player.name)}
-              alt={player.name}
-              onError={() => setImgError(true)}
-              className="object-contain max-h-[120px]"
-              style={{ filter: "drop-shadow(0 4px 15px rgba(168,85,247,0.4))" }}
-              loading="lazy"
-            />
-          ) : (
-            <div className="text-[72px] leading-none select-none opacity-10 pb-2">👤</div>
-          )}
-        </div>
-        <div className="absolute bottom-0 left-0 right-0 h-14 pointer-events-none"
-          style={{ background: "linear-gradient(to top,#0a0014,transparent)" }} />
-      </div>
+        {hero}
 
       <div className="px-4 pb-4">
         <div className="mb-3">
@@ -636,8 +558,6 @@ export function PlayerModal({
   locale?: "en" | "ru";
   onManageContract?: () => void;
 }) {
-  const [imgError, setImgError]         = useState(false);
-  const [fullImgError, setFullImgError] = useState(false);
   const router = useRouter();
   const modalClubName = player.club || clubName || "";
 
@@ -730,6 +650,54 @@ export function PlayerModal({
   const cfg = modalCfg[theme as keyof typeof modalCfg] ?? modalCfg.classic;
   const br  = theme === "maleficent" ? 0 : theme === "aurora" ? 16 : 12;
 
+  // ── Шапка окна: большое фото + фамилия + OVERALL (как в FC Mobile) ──
+  const nameParts = String(player.name || "").trim().split(/\s+/).filter(Boolean);
+  const lastName  = nameParts.length > 1 ? nameParts[nameParts.length - 1] : (nameParts[0] || "");
+  const firstName = nameParts.length > 1 ? nameParts.slice(0, -1).join(" ") : "";
+  const th = theme === "aurora" || theme === "maleficent" ? theme : "classic";
+  const heroTxt = {
+    classic: {
+      font: "'Bebas Neue',sans-serif", first: "rgba(255,255,255,0.65)", label: "rgba(255,255,255,0.6)",
+      last: { color: "#fff", textShadow: "0 2px 16px rgba(0,0,0,0.6)", textTransform: "uppercase" as const, fontStyle: "italic" as const },
+      ovr: { color: "#fff", textShadow: `0 0 28px ${ovrColor}, 0 0 60px ${ovrColor}66` },
+    },
+    aurora: {
+      font: "'Fraunces',serif", first: "rgba(131,24,67,0.65)", label: "rgba(131,24,67,0.6)",
+      last: { backgroundImage: `linear-gradient(135deg,${clubColor},#ec4899)`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" } as React.CSSProperties,
+      ovr: { color: "#fff", WebkitTextStroke: `3px ${ovrColor}`, textShadow: `0 6px 24px ${ovrColor}55`, paintOrder: "stroke fill" as const },
+    },
+    maleficent: {
+      font: "'Share Tech Mono',monospace", first: "rgba(232,121,249,0.7)", label: "rgba(232,121,249,0.7)",
+      last: { backgroundImage: "linear-gradient(180deg,#f5d0fe,#c026d3)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", textTransform: "uppercase" as const, letterSpacing: "0.06em" } as React.CSSProperties,
+      ovr: { color: "#f5d0fe", textShadow: "2px 0 #ef4444, -2px 0 #22d3ee, 0 0 24px #d946ef" },
+    },
+  }[th];
+
+  const seasonBlock = seasonStats && seasonStats.matches_played > 0 ? (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <div style={{ height: 1, background: cfg.accentLine }} />
+      <div style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.35em", color: cfg.labelColor }}>
+        {locale === "ru" ? "Этот сезон" : "This Season"}
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: `repeat(${isGK ? 7 : 6},1fr)`, gap: 5 }}>
+        {[
+          { key: "mp", label: locale === "ru" ? "И" : "MP", value: seasonStats.matches_played },
+          { key: "goals", label: locale === "ru" ? "Г" : "GOALS", value: seasonStats.goals },
+          { key: "ast", label: locale === "ru" ? "П" : "AST", value: seasonStats.assists ?? 0 },
+          { key: "yel", label: locale === "ru" ? "ЖК" : "YEL", value: seasonStats.yellow_cards },
+          { key: "red", label: locale === "ru" ? "КК" : "RED", value: seasonStats.red_cards },
+          { key: "avg", label: locale === "ru" ? "СР" : "AVG", value: seasonStats.avg_rating.toFixed(1) },
+          ...(isGK ? [{ key: "cs", label: locale === "ru" ? "СМ" : "CS", value: seasonStats.clean_sheets ?? 0 }] : []),
+        ].map(s => (
+          <div key={s.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "8px 2px", background: cfg.statBg, border: `1px solid ${cfg.statBorder}`, borderRadius: br }}>
+            <span style={{ fontSize: 15, fontWeight: 900, lineHeight: 1, color: s.key === "avg" ? getRatingColor(Number(s.value) * 10, theme) : cfg.metaColor }}>{s.value}</span>
+            <span style={{ fontSize: 7, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.25em", color: cfg.labelColor, marginTop: 3 }}>{s.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div
       className="fixed inset-0 z-[999] flex items-center justify-center p-4"
@@ -741,19 +709,20 @@ export function PlayerModal({
         @keyframes modalOverlayOut { from{opacity:1} to{opacity:0} }
         @keyframes modalPanelIn    { from{opacity:0;transform:scale(0.94) translateY(12px)} to{opacity:1;transform:none} }
         @keyframes modalPanelOut   { from{opacity:1;transform:none} to{opacity:0;transform:scale(0.94) translateY(12px)} }
-        @keyframes playerSlideIn   { from{opacity:0;transform:translateX(-40px)} to{opacity:1;transform:none} }
+        @keyframes heroTextIn      { from{opacity:0;transform:translateX(-18px)} to{opacity:1;transform:none} }
       `}</style>
 
       <div
+        className="flex flex-col sm:flex-row"
         style={{
           ...cfg.panel,
           animation: isClosing ? "modalPanelOut 0.25s cubic-bezier(0.4,0,1,1) both" : "modalPanelIn 0.3s cubic-bezier(0.16,1,0.3,1) both",
-          maxWidth: 780, width: "100%", maxHeight: "90vh",
-          overflow: "visible", position: "relative",
+          maxWidth: 840, width: "100%", maxHeight: "90vh",
+          overflow: "hidden", position: "relative",
         }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Club crest watermark — clipped to panel shape */}
+        {/* Club crest watermark */}
         <div style={{ position: "absolute", inset: 0, borderRadius: "inherit", overflow: "hidden", pointerEvents: "none", zIndex: 0 }}>
           <img
             src={getClubLogo(player.club || clubName || "")}
@@ -762,7 +731,7 @@ export function PlayerModal({
           />
         </div>
 
-        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: cfg.accentLine, borderRadius: "inherit", zIndex: 1 }} />
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: cfg.accentLine, borderRadius: "inherit", zIndex: 6 }} />
 
         <button
           onClick={onClose}
@@ -770,7 +739,7 @@ export function PlayerModal({
             position: "absolute", top: 16, right: 16, zIndex: 20,
             width: 32, height: 32, borderRadius: "50%",
             display: "flex", alignItems: "center", justifyContent: "center",
-            cursor: "pointer", opacity: 0.7,
+            cursor: "pointer", opacity: 0.8,
             transition: "opacity 0.15s",
             ...cfg.closeBtn, fontSize: 14, fontWeight: 700,
           }}
@@ -778,108 +747,32 @@ export function PlayerModal({
           ✕
         </button>
 
-        {/* ── MOBILE: vertical scroll ── */}
-        <div className="flex sm:hidden flex-col" style={{ overflowY: "auto", maxHeight: "85vh" }}>
-          {/* Mobile photo */}
-          <div style={{ height: 220, position: "relative", flexShrink: 0, overflow: "visible", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-            <div style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)", width: 140, height: 140, borderRadius: "50%", background: `radial-gradient(circle,${clubColor}30,transparent)`, filter: "blur(28px)", pointerEvents: "none" }} />
-            {!fullImgError ? (
-              <img src={getPlayerFullPhoto(player.name)} alt={player.name} onError={() => setFullImgError(true)}
-                style={{ height: "100%", width: "auto", objectFit: "contain", objectPosition: "bottom", filter: `drop-shadow(0 0 24px ${clubColor}60)`, animation: "playerSlideIn .45s cubic-bezier(.16,1,.3,1)" }} />
-            ) : !imgError ? (
-              <img src={getPlayerPhoto(player.name)} alt={player.name} onError={() => setImgError(true)}
-                style={{ height: "75%", width: "auto", objectFit: "contain", objectPosition: "bottom", filter: `drop-shadow(0 0 16px ${clubColor}50)` }} />
-            ) : (
-              <div style={{ fontSize: 80, opacity: 0.15, paddingBottom: 8 }}>👤</div>
+        {/* ── HERO: большое фото игрока ── */}
+        <div className="relative shrink-0 h-[290px] sm:h-auto sm:min-h-[500px] sm:w-[330px]" style={{ zIndex: 1 }}>
+          <PlayerBackdrop name={player.name} theme={theme} clubColor={clubColor} variant="modal" />
+          <div style={{ position: "absolute", top: 20, left: 20, right: 56, zIndex: 5, animation: "heroTextIn .5s cubic-bezier(.16,1,.3,1) both" }}>
+            {firstName && (
+              <div style={{ fontFamily: heroTxt.font, fontSize: 13, fontWeight: 700, letterSpacing: "0.22em", textTransform: "uppercase", color: heroTxt.first }}>{firstName}</div>
             )}
+            <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.95, fontSize: "clamp(2rem,9vw,2.9rem)", wordBreak: "break-word", ...heroTxt.last }}>{lastName}</div>
+            <div style={{ marginTop: 14, fontFamily: heroTxt.font, fontSize: 10, fontWeight: 900, letterSpacing: "0.4em", textTransform: "uppercase", color: heroTxt.label }}>
+              ▾ {locale === "ru" ? "Общий" : "Overall"}
+            </div>
+            <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.9, fontSize: "clamp(3.6rem,17vw,5.6rem)", ...heroTxt.ovr }}>{ovr}</div>
           </div>
-          {/* Mobile stats */}
-          <div style={{ padding: "16px 20px 24px", display: "flex", flexDirection: "column", gap: 12 }}>
-            <div>
-              <div style={{ fontSize: 10, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.4em", color: cfg.posLabel, marginBottom: 3 }}>
-                {player.position || "MID"}{player.alternatePositions?.length > 0 && <span style={{ marginLeft: 8, opacity: 0.5 }}>· {player.alternatePositions.join(" · ")}</span>}
-              </div>
-              <h2 style={{ margin: 0, lineHeight: 1.1, ...cfg.name, fontSize: "clamp(1.6rem,8vw,2.4rem)" }}>{player.name}</h2>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <ClubChip />
-              <FlagImage country={nationality} size={15} />
-              <span style={{ fontSize: 12, fontWeight: 700, color: cfg.metaColor }}>{nationality || "Unknown"}</span>
-              {player.age > 0 && <span style={{ fontSize: 12, color: cfg.metaColor }}>{player.age} yrs</span>}
-              {player.height > 0 && <span style={{ fontSize: 11, color: cfg.labelColor }}>{player.height} cm</span>}
-              {player.weight > 0 && <span style={{ fontSize: 11, color: cfg.labelColor }}>{player.weight} kg</span>}
-              {player.preferredFoot > 0 && <span style={{ fontSize: 11, color: cfg.labelColor }}>{player.preferredFoot === 1 ? "Right" : "Left"} foot</span>}
-              {player.skillMoves > 0 && <span style={{ fontSize: 11, color: cfg.labelColor }}>★ {player.skillMoves}</span>}
-              {player.weakFootAbility > 0 && <span style={{ fontSize: 11, color: cfg.labelColor }}>WF {player.weakFootAbility}</span>}
-              {player.market_value > 0 && <span style={{ fontSize: 12, fontWeight: 900, color: "#fbbf24" }}>{fmtValue(player.market_value)}</span>}
-            </div>
-            <div style={{ display: "flex", gap: 8 }}>
-              {[{ label: "OVR", value: ovr, color: ovrColor }, { label: "POT", value: pot, color: potColor }].map(({ label, value, color }) => (
-                <div key={label} style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "6px 16px", background: `${color}12`, border: `1px solid ${color}30`, borderRadius: br }}>
-                  <span style={{ fontSize: 24, fontWeight: 900, lineHeight: 1, color }}>{value}</span>
-                  <span style={{ fontSize: 8, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.4em", color: cfg.labelColor, marginTop: 2 }}>{label}</span>
-                </div>
-              ))}
-              {onManageContract && (
-                <button onClick={onManageContract}
-                  style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 2, padding: "6px 16px", background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: br, cursor: "pointer" }}>
-                  <span style={{ fontSize: 18, lineHeight: 1 }}>💰</span>
-                  <span style={{ fontSize: 8, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.3em", color: "#10b981" }}>{locale === "ru" ? "Контракт" : "Contract"}</span>
-                </button>
-              )}
-            </div>
-            <div style={{ height: 1, background: cfg.accentLine }} />
-            <ExpandableStats player={player} isGK={isGK} stats={stats} cfg={cfg} br={br} theme={theme} />
-            {seasonStats && seasonStats.matches_played > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <div style={{ height: 1, background: cfg.accentLine }} />
-                <div style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.35em", color: cfg.labelColor }}>
-                  {locale === "ru" ? "Этот сезон" : "This Season"}
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: `repeat(${isGK ? 7 : 6},1fr)`, gap: 5 }}>
-                  {[
-                    { key: "mp", label: locale === "ru" ? "И" : "MP", value: seasonStats.matches_played },
-                    { key: "goals", label: locale === "ru" ? "Г" : "GOALS", value: seasonStats.goals },
-                    { key: "ast", label: locale === "ru" ? "П" : "AST", value: seasonStats.assists ?? 0 },
-                    { key: "yel", label: locale === "ru" ? "ЖК" : "YEL", value: seasonStats.yellow_cards },
-                    { key: "red", label: locale === "ru" ? "КК" : "RED", value: seasonStats.red_cards },
-                    { key: "avg", label: locale === "ru" ? "СР" : "AVG", value: seasonStats.avg_rating.toFixed(1) },
-                    ...(isGK ? [{ key: "cs", label: locale === "ru" ? "СМ" : "CS", value: seasonStats.clean_sheets ?? 0 }] : []),
-                  ].map(s => (
-                    <div key={s.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "8px 2px", background: cfg.statBg, border: `1px solid ${cfg.statBorder}`, borderRadius: br }}>
-                      <span style={{ fontSize: 15, fontWeight: 900, lineHeight: 1, color: s.key === "avg" ? getRatingColor(Number(s.value) * 10, theme) : cfg.metaColor }}>{s.value}</span>
-                      <span style={{ fontSize: 7, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.25em", color: cfg.labelColor, marginTop: 3 }}>{s.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+          <div style={{ position: "absolute", left: 16, right: 16, bottom: 14, zIndex: 5, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <PosBadge pos={player.position || "CM"} theme={theme} />
+            <ClubChip />
           </div>
         </div>
 
-        {/* ── DESKTOP: photo left, stats right ── */}
-        <div className="hidden sm:flex" style={{ position: "relative", zIndex: 10, height: 380 }}>
-          <div style={{ position: "absolute", bottom: 0, left: 0, width: 230, height: 460, pointerEvents: "none", zIndex: 20, overflow: "visible" }}>
-            <div style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)", width: 150, height: 150, borderRadius: "50%", background: `radial-gradient(circle,${clubColor}25,transparent)`, filter: "blur(28px)" }} />
-            {!fullImgError ? (
-              <img src={getPlayerFullPhoto(player.name)} alt={player.name} onError={() => setFullImgError(true)}
-                style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)", height: "100%", width: "auto", maxWidth: "none", objectFit: "contain", animation: "playerSlideIn .45s cubic-bezier(.16,1,.3,1)", filter: `drop-shadow(0 0 20px ${clubColor}55)` }} />
-            ) : !imgError ? (
-              <img src={getPlayerPhoto(player.name)} alt={player.name} onError={() => setImgError(true)}
-                style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)", height: "100%", width: "auto", objectFit: "contain", animation: "playerSlideIn .45s cubic-bezier(.16,1,.3,1)", filter: `drop-shadow(0 0 14px ${clubColor}50)` }} />
-            ) : (
-              <div style={{ position: "absolute", bottom: 0, left: "50%", transform: "translateX(-50%)", fontSize: 80, opacity: 0.1 }}>👤</div>
-            )}
-          </div>
-          <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: 14, padding: "24px 24px 24px 250px" }}>
-            <div>
-              <div style={{ fontSize: 10, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.45em", color: cfg.posLabel, marginBottom: 4 }}>
-                {player.position || "MID"}{player.alternatePositions?.length > 0 && <span style={{ marginLeft: 8, opacity: 0.5 }}>· {player.alternatePositions.join(" · ")}</span>}
-              </div>
-              <h2 style={{ margin: 0, lineHeight: 1.05, ...cfg.name }}>{player.name}</h2>
+        {/* ── ИНФО И СТАТЫ ── */}
+        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto" style={{ position: "relative", zIndex: 2, padding: "24px 24px 24px", display: "flex", flexDirection: "column", gap: 14 }}>
+          <div style={{ paddingRight: 40 }}>
+            <div style={{ fontSize: 10, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.4em", color: cfg.posLabel, marginBottom: 6 }}>
+              {player.position || "MID"}{player.alternatePositions?.length > 0 && <span style={{ marginLeft: 8, opacity: 0.6 }}>· {player.alternatePositions.join(" · ")}</span>}
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-              <ClubChip />
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <FlagImage country={nationality} size={16} />
                 <span style={{ fontSize: 12, fontWeight: 700, color: cfg.metaColor }}>{nationality || "Unknown"}</span>
@@ -892,50 +785,29 @@ export function PlayerModal({
               {player.weakFootAbility > 0 && <span style={{ fontSize: 12, color: cfg.labelColor }}>WF {player.weakFootAbility}</span>}
               {player.market_value > 0 && <span style={{ fontSize: 13, fontWeight: 900, color: "#fbbf24" }}>{fmtValue(player.market_value)}</span>}
             </div>
-            <div style={{ display: "flex", gap: 10 }}>
-              {[{ label: "OVR", value: ovr, color: ovrColor }, { label: "POT", value: pot, color: potColor }].map(({ label, value, color }) => (
-                <div key={label} style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "8px 18px", background: `${color}12`, border: `1px solid ${color}30`, borderRadius: br }}>
-                  <span style={{ fontSize: 26, fontWeight: 900, lineHeight: 1, color }}>{value}</span>
-                  <span style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.4em", color: cfg.labelColor, marginTop: 2 }}>{label}</span>
-                </div>
-              ))}
-              {onManageContract && (
-                <button onClick={onManageContract}
-                  style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, padding: "8px 18px", background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: br, cursor: "pointer", transition: "transform 0.15s" }}
-                  onMouseEnter={e => e.currentTarget.style.transform = "scale(1.04)"}
-                  onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
-                  <span style={{ fontSize: 20, lineHeight: 1 }}>💰</span>
-                  <span style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.3em", color: "#10b981" }}>{locale === "ru" ? "Контракт" : "Contract"}</span>
-                </button>
-              )}
-            </div>
-            <div style={{ height: 1, background: cfg.accentLine }} />
-            <ExpandableStats player={player} isGK={isGK} stats={stats} cfg={cfg} br={br} theme={theme} />
-            {seasonStats && seasonStats.matches_played > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                <div style={{ height: 1, background: cfg.accentLine }} />
-                <div style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.35em", color: cfg.labelColor }}>
-                  {locale === "ru" ? "Этот сезон" : "This Season"}
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: `repeat(${isGK ? 7 : 6},1fr)`, gap: 5 }}>
-                  {[
-                    { key: "mp", label: locale === "ru" ? "И" : "MP", value: seasonStats.matches_played },
-                    { key: "goals", label: locale === "ru" ? "Г" : "GOALS", value: seasonStats.goals },
-                    { key: "ast", label: locale === "ru" ? "П" : "AST", value: seasonStats.assists ?? 0 },
-                    { key: "yel", label: locale === "ru" ? "ЖК" : "YEL", value: seasonStats.yellow_cards },
-                    { key: "red", label: locale === "ru" ? "КК" : "RED", value: seasonStats.red_cards },
-                    { key: "avg", label: locale === "ru" ? "СР" : "AVG", value: seasonStats.avg_rating.toFixed(1) },
-                    ...(isGK ? [{ key: "cs", label: locale === "ru" ? "СМ" : "CS", value: seasonStats.clean_sheets ?? 0 }] : []),
-                  ].map(s => (
-                    <div key={s.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "8px 2px", background: cfg.statBg, border: `1px solid ${cfg.statBorder}`, borderRadius: br }}>
-                      <span style={{ fontSize: 15, fontWeight: 900, lineHeight: 1, color: s.key === "avg" ? getRatingColor(Number(s.value) * 10, theme) : cfg.metaColor }}>{s.value}</span>
-                      <span style={{ fontSize: 7, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.25em", color: cfg.labelColor, marginTop: 3 }}>{s.label}</span>
-                    </div>
-                  ))}
-                </div>
+          </div>
+
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            {[{ label: "OVR", value: ovr, color: ovrColor }, { label: "POT", value: pot, color: potColor }].map(({ label, value, color }) => (
+              <div key={label} style={{ display: "flex", flexDirection: "column", alignItems: "center", padding: "8px 18px", background: `${color}12`, border: `1px solid ${color}30`, borderRadius: br }}>
+                <span style={{ fontSize: 26, fontWeight: 900, lineHeight: 1, color }}>{value}</span>
+                <span style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.4em", color: cfg.labelColor, marginTop: 2 }}>{label}</span>
               </div>
+            ))}
+            {onManageContract && (
+              <button onClick={onManageContract}
+                style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, padding: "8px 18px", background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: br, cursor: "pointer", transition: "transform 0.15s" }}
+                onMouseEnter={e => e.currentTarget.style.transform = "scale(1.04)"}
+                onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
+                <span style={{ fontSize: 20, lineHeight: 1 }}>💰</span>
+                <span style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.3em", color: "#10b981" }}>{locale === "ru" ? "Контракт" : "Contract"}</span>
+              </button>
             )}
           </div>
+
+          <div style={{ height: 1, background: cfg.accentLine }} />
+          <ExpandableStats player={player} isGK={isGK} stats={stats} cfg={cfg} br={br} theme={theme} />
+          {seasonBlock}
         </div>
       </div>
     </div>

@@ -19,6 +19,13 @@ export interface RoomCopy {
     host: (n: string) => string; league: (l: string) => string; start: () => string; round: (n: number) => string;
   };
   random: { btn: string; modeTitle: string; modeHint: string; lateJoin: string };
+  picker: {
+    leagueEyebrow: string; clubEyebrow: string; settingsEyebrow: string; settingsTitle: string;
+    searchLeagues: string; searchClubs: string; change: string; collapse: string; selected: string;
+    sortOvr: string; sortBudget: string; sortName: string; freeOnly: string; freeCount: (n: number, total: number) => string;
+    noResults: (q: string) => string; releaseHint: string; needPlayers: (n: number) => string;
+    randomTitle: string; randomHint: string; rolling: string; noFree: string; rolled: (club: string) => string; randomOn: string;
+  };
   alerts: { roundPlayed: (n: number) => string; halftime: string; waiting: string; seasonFinished: string; newPlayer: (nick: string) => string; soundOn: string; soundOff: string };
   lists: {
     mineTitle: string; openTitle: string; noneMine: string; noneOpen: string; open: string; join: string; players: (n: number, max: number) => string;
@@ -61,6 +68,14 @@ const EN: RoomCopy = {
     publicTitle: "Open room", publicHint: "Show this room in the list of open rooms so anyone can join, even in the middle of the season.", makeHost: "Make host", backToGame: "Back to the game",
   },
   random: { btn: "🎲 Random club", modeTitle: "Random clubs", modeHint: "Everyone who joins gets a random free club of the chosen league.", lateJoin: "The game is already running. You will get a random free club." },
+  picker: {
+    leagueEyebrow: "Select league", clubEyebrow: "Select club", settingsEyebrow: "Room rules", settingsTitle: "Settings",
+    searchLeagues: "Search leagues…", searchClubs: "Search clubs…", change: "Change league", collapse: "Collapse", selected: "Selected",
+    sortOvr: "Sort: OVR", sortBudget: "Sort: Budget", sortName: "Sort: Name", freeOnly: "Free only", freeCount: (n, total) => `${n} of ${total} free`,
+    noResults: q => `Nothing found for "${q}"`, releaseHint: "Tap to release", needPlayers: n => `Needs ${n}+ clubs`,
+    randomTitle: "Random club", randomHint: "Spin the wheel — fate picks a free club for you", rolling: "Rolling…", noFree: "No free clubs left",
+    rolled: club => `You got ${club}!`, randomOn: "Random mode is on — everyone gets a random club",
+  },
   live: {
     title: "Live match", halftime: "Half-time", yourSide: "Your team", tactic: "Second-half tactic", subsTitle: "Substitutions", subsLeft: n => `${n} left`,
     addSub: "Add substitution", removeSub: "Remove", out: "Off", inn: "On", ready: "Ready for the second half", notReady: "Change orders",
@@ -114,6 +129,14 @@ const RU: RoomCopy = {
     publicTitle: "Открытая комната", publicHint: "Показывать комнату в списке открытых, чтобы любой мог войти, даже в середине сезона.", makeHost: "Сделать хостом", backToGame: "Вернуться в игру",
   },
   random: { btn: "🎲 Случайный клуб", modeTitle: "Случайные клубы", modeHint: "Каждому вошедшему достаётся случайный свободный клуб выбранной лиги.", lateJoin: "Игра уже идёт. Тебе достанется случайный свободный клуб." },
+  picker: {
+    leagueEyebrow: "Выбор лиги", clubEyebrow: "Выбор клуба", settingsEyebrow: "Правила комнаты", settingsTitle: "Настройки",
+    searchLeagues: "Поиск лиг…", searchClubs: "Поиск клубов…", change: "Сменить лигу", collapse: "Свернуть", selected: "Выбрана",
+    sortOvr: "Сортировка: OVR", sortBudget: "Сортировка: Бюджет", sortName: "Сортировка: Имя", freeOnly: "Только свободные", freeCount: (n, total) => `Свободно ${n} из ${total}`,
+    noResults: q => `По запросу "${q}" ничего нет`, releaseHint: "Нажми, чтобы освободить", needPlayers: n => `Нужно ${n}+ клубов`,
+    randomTitle: "Случайный клуб", randomHint: "Крутани барабан — судьба выберет свободный клуб", rolling: "Крутим…", noFree: "Свободных клубов не осталось",
+    rolled: club => `Тебе выпал ${club}!`, randomOn: "Включён режим случайных клубов — каждому достаётся случайный",
+  },
   live: {
     title: "Живой матч", halftime: "Перерыв", yourSide: "Твоя команда", tactic: "Тактика на второй тайм", subsTitle: "Замены", subsLeft: n => `осталось ${n}`,
     addSub: "Добавить замену", removeSub: "Убрать", out: "Уходит", inn: "Выходит", ready: "Готов ко второму тайму", notReady: "Изменить приказы",
