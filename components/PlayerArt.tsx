@@ -54,7 +54,7 @@ export const PlayerBackdrop = memo(function PlayerBackdrop({ name, theme, clubCo
   // Снизу — только мягкое затухание, по бокам масок нет.
   const cardBox: CSSProperties = { position: "absolute", right: -4, bottom: 0, width: "92%", height: "100%" };
   // окно игрока: фигура от нижнего края, голова чуть выше шапки. На телефоне фото живёт справа, текст слева.
-  const modalBox = "absolute top-[-4%] bottom-0 left-[38%] right-[-8px] sm:top-[16%] sm:left-0 sm:right-[-34px]";
+  const modalBox = "absolute top-[-4%] bottom-0 left-[34%] right-[-10px] sm:top-[9%] sm:bottom-[1%] sm:left-[-9%] sm:right-[-9%]";
   const photoFilter =
     th === "classic" ? "saturate(1.05) contrast(1.03)"
       : th === "aurora" ? "saturate(1.1) brightness(1.04)"
@@ -86,7 +86,7 @@ export const PlayerBackdrop = memo(function PlayerBackdrop({ name, theme, clubCo
 
       {/* большое фото целиком */}
       <div className={isCard ? undefined : modalBox} style={{ ...(isCard ? cardBox : {}), ...maskStyle("linear-gradient(to bottom, #000 88%, transparent 100%)"), pointerEvents: "none" }}>
-        <BigPhoto name={name} imgStyle={{ filter: photoFilter }} />
+        <BigPhoto name={name} objectPosition={isCard ? "100% 100%" : "50% 82%"} imgStyle={{ filter: photoFilter }} />
       </div>
 
       {/* пурпурный дуотон для maleficent поверх фото */}
