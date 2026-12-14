@@ -54,7 +54,7 @@ export const PlayerBackdrop = memo(function PlayerBackdrop({ name, theme, clubCo
   // Снизу — только мягкое затухание, по бокам масок нет.
   const cardBox: CSSProperties = { position: "absolute", right: -4, bottom: 0, width: "92%", height: "100%" };
   // окно игрока: фигура от нижнего края, голова чуть выше шапки. На телефоне фото живёт справа, текст слева.
-  const modalBox = "absolute top-[-4%] bottom-0 left-[40%] right-[-10px] sm:top-[-5%] sm:left-[8%] sm:right-[-34px]";
+  const modalBox = "absolute top-[-4%] bottom-0 left-[38%] right-[-8px] sm:top-[16%] sm:left-0 sm:right-[-34px]";
   const photoFilter =
     th === "classic" ? "saturate(1.05) contrast(1.03)"
       : th === "aurora" ? "saturate(1.1) brightness(1.04)"
@@ -110,7 +110,7 @@ export const FaceTile = memo(function FaceTile({ player, theme, clubColor, ovrCo
   const [errName, setErrName] = useState<string | null>(null);
   const err = errName === player.name;
 
-  const height = Math.round(width * 1.32);
+  const height = Math.round(width * 1.42);
   const ovr = player.overall ?? player.ovr ?? 75;
   const pos = player.position || "CM";
   const club = player.club || player.team || "";
@@ -134,33 +134,31 @@ export const FaceTile = memo(function FaceTile({ player, theme, clubColor, ovrCo
   const numFont = th === "classic" ? "'Bebas Neue',sans-serif" : th === "aurora" ? "'Fraunces',serif" : "'Share Tech Mono',monospace";
   const textCol = th === "aurora" ? "#831843" : "#fff";
 
-  const halo = th === "aurora" ? "0 0 6px #fff, 0 0 3px #fff, 0 1px 0 #fff" : "0 1px 3px rgba(0,0,0,0.9), 0 0 10px rgba(0,0,0,0.6)";
+  const lineCol = th === "aurora" ? "rgba(131,24,67,0.18)" : "rgba(255,255,255,0.14)";
 
   return (
     <div style={{ position: "relative", width, height, flexShrink: 0 }}>
       <div style={{ position: "absolute", inset: 0, ...frame }}>
-        <div style={{ position: "absolute", overflow: "hidden", ...inner }} />
-      </div>
-
-      {/* лицо — слой поверх рамки, голова чуть выступает за верх карточки */}
-      {!err ? (
-        <img src={getPlayerPhoto(player.name)} alt={player.name} loading="lazy" decoding="async" onError={() => setErrName(player.name)}
-          style={{ position: "absolute", left: "50%", bottom: "15%", transform: "translateX(-50%)", height: "94%", width: "114%", maxWidth: "none", objectFit: "contain", objectPosition: "50% 100%", zIndex: 2,
-            filter: th === "maleficent" ? "drop-shadow(0 0 8px rgba(217,70,239,0.55))" : "drop-shadow(0 4px 6px rgba(0,0,0,0.35))" }} />
-      ) : (
-        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: width * 0.5, opacity: 0.2 }}>👤</div>
-      )}
-
-      {/* рейтинг, позиция, флаг и герб — поверх лица, в границах рамки */}
-      <div style={{ position: "absolute", overflow: "hidden", zIndex: 3, pointerEvents: "none", ...inner, background: "transparent" }}>
-        <div style={{ position: "absolute", top: "6%", left: "9%", lineHeight: 1 }}>
-          <div style={{ fontFamily: numFont, fontWeight: 900, fontSize: width * 0.3, color: th === "aurora" ? ovrColor : "#fff", textShadow: halo }}>{ovr}</div>
-          <div style={{ fontFamily: numFont, fontWeight: 900, fontSize: width * 0.15, letterSpacing: "0.08em", color: textCol, textShadow: halo, marginTop: 2 }}>{pos}</div>
-        </div>
-        <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "17%", display: "flex", alignItems: "center", justifyContent: "center", gap: 6,
-          background: th === "aurora" ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.55)" }}>
-          {flag}
-          {club ? <img src={getClubLogo(club)} alt="" onError={e => (e.currentTarget.style.display = "none")} style={{ height: "70%", width: "auto", objectFit: "contain" }} /> : null}
+        {/* три зоны, которые не перекрываются: шапка (рейтинг/позиция) → лицо → флаг и герб */}
+        <div style={{ position: "absolute", overflow: "hidden", display: "flex", flexDirection: "column", ...inner }}>
+          <div style={{ height: "23%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 9%", borderBottom: `1px solid ${lineCol}`, background: th === "aurora" ? "rgba(255,255,255,0.55)" : "rgba(0,0,0,0.3)" }}>
+            <span style={{ fontFamily: numFont, fontWeight: 900, fontSize: width * 0.25, lineHeight: 1, color: th === "aurora" ? ovrColor : "#fff", textShadow: th === "aurora" ? "none" : `0 0 8px ${ovrColor}aa` }}>{ovr}</span>
+            <span style={{ fontFamily: numFont, fontWeight: 900, fontSize: width * 0.14, letterSpacing: "0.06em", color: textCol, opacity: 0.9 }}>{pos}</span>
+          </div>
+          <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+            {!err ? (
+              <img src={getPlayerPhoto(player.name)} alt={player.name} loading="lazy" decoding="async" onError={() => setErrName(player.name)}
+                style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%",
+                  filter: th === "maleficent" ? "drop-shadow(0 0 8px rgba(217,70,239,0.55))" : "drop-shadow(0 4px 6px rgba(0,0,0,0.35))" }} />
+            ) : (
+              <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: width * 0.4, opacity: 0.2 }}>👤</div>
+            )}
+          </div>
+          <div style={{ height: "16%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, borderTop: `1px solid ${lineCol}`,
+            background: th === "aurora" ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.45)" }}>
+            {flag}
+            {club ? <img src={getClubLogo(club)} alt="" onError={e => (e.currentTarget.style.display = "none")} style={{ height: "68%", width: "auto", objectFit: "contain" }} /> : null}
+          </div>
         </div>
       </div>
     </div>

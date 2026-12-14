@@ -720,7 +720,7 @@ export function PlayerModal({
         style={{
           ...cfg.panel,
           animation: isClosing ? "modalPanelOut 0.25s cubic-bezier(0.4,0,1,1) both" : "modalPanelIn 0.3s cubic-bezier(0.16,1,0.3,1) both",
-          maxWidth: 840, width: "100%", maxHeight: "90vh",
+          maxWidth: 940, width: "100%", maxHeight: "90vh",
           overflow: "visible", position: "relative",
         }}
         onClick={e => e.stopPropagation()}
@@ -751,18 +751,14 @@ export function PlayerModal({
         </button>
 
         {/* ── HERO: большое фото игрока ── */}
-        <div className="relative shrink-0 h-[230px] sm:h-auto sm:min-h-[500px] sm:w-[330px] [border-top-right-radius:var(--r)] sm:[border-top-right-radius:0]"
+        <div className="relative shrink-0 h-[230px] sm:h-auto sm:min-h-[520px] sm:w-[400px] [border-top-right-radius:var(--r)] sm:[border-top-right-radius:0]"
           style={{ zIndex: 3, ["--r" as string]: `${cfg.panel.borderRadius}px` }}>
           <PlayerBackdrop name={player.name} theme={theme} clubColor={clubColor} variant="modal" radius={cfg.panel.borderRadius} />
-          <div className="absolute z-[5] top-4 left-4 right-[58%] sm:top-[22px] sm:left-[22px] sm:right-[60px]" style={{ animation: "heroTextIn .5s cubic-bezier(.16,1,.3,1) both" }}>
-            {firstName && (
-              <div style={{ fontFamily: heroTxt.font, fontSize: 13, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: heroTxt.first, textShadow: th === "aurora" ? "0 0 6px #fff" : "0 1px 3px rgba(0,0,0,0.8)" }}>{firstName}</div>
-            )}
-            <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.95, fontSize: "clamp(1.45rem,7vw,2.9rem)", wordBreak: "break-word", ...heroTxt.last }}>{lastName}</div>
-            <div style={{ marginTop: 8, fontFamily: heroTxt.font, fontSize: 11, fontWeight: 900, letterSpacing: "0.3em", textTransform: "uppercase", color: heroTxt.label, textShadow: th === "aurora" ? "0 0 6px #fff" : "0 1px 3px rgba(0,0,0,0.8)" }}>
+          <div className="absolute z-[5] top-3 left-4 sm:top-5 sm:left-5" style={{ animation: "heroTextIn .5s cubic-bezier(.16,1,.3,1) both" }}>
+            <div style={{ fontFamily: heroTxt.font, fontSize: 11, fontWeight: 900, letterSpacing: "0.3em", textTransform: "uppercase", color: heroTxt.label, textShadow: th === "aurora" ? "0 0 6px #fff" : "0 1px 3px rgba(0,0,0,0.8)" }}>
               ▾ {locale === "ru" ? "Общий" : "Overall"}
             </div>
-            <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.9, fontSize: "clamp(2.9rem,14vw,5.6rem)", ...heroTxt.ovr }}>{ovr}</div>
+            <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.9, fontSize: "clamp(2.8rem,13vw,4.6rem)", ...heroTxt.ovr }}>{ovr}</div>
           </div>
           <div style={{ position: "absolute", left: 16, right: 16, bottom: 14, zIndex: 5, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <PosBadge pos={player.position || "CM"} theme={theme} />
@@ -772,7 +768,13 @@ export function PlayerModal({
 
         {/* ── ИНФО И СТАТЫ ── */}
         <div className="flex-1 min-w-0 min-h-0 overflow-y-auto p-4 sm:p-6" style={{ position: "relative", zIndex: 2, display: "flex", flexDirection: "column", gap: 14 }}>
-          <div className="sm:pr-10">
+          <div className="sm:pr-10 flex flex-col gap-3">
+          <div>
+            {firstName && (
+              <div style={{ fontFamily: heroTxt.font, fontSize: 13, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: th === "aurora" ? "#831843" : th === "maleficent" ? "#f0abfc" : "rgba(255,255,255,0.75)" }}>{firstName}</div>
+            )}
+            <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 1, fontSize: "clamp(1.9rem,6vw,3.1rem)", overflowWrap: "break-word", ...heroTxt.last }}>{lastName}</div>
+          </div>
             <div style={{ fontSize: 10, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.4em", color: cfg.posLabel, marginBottom: 6 }}>
               {player.position || "MID"}{player.alternatePositions?.length > 0 && <span style={{ marginLeft: 8, opacity: 0.6 }}>· {player.alternatePositions.join(" · ")}</span>}
             </div>
