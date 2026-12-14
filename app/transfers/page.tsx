@@ -113,11 +113,11 @@ const TransferPlayerCard = memo(function TransferPlayerCard({
 
       <div className="cursor-pointer" onClick={() => onOpen(p)}>
         {/* большое фото на фоне + мини-карточка только с лицом */}
-        <div className="relative h-[140px] sm:h-[160px]">
+        <div className="relative h-[165px] sm:h-[190px]">
           <PlayerBackdrop name={p.name} theme={theme || "classic"} clubColor={ratingColor} variant="card"
             fadeColor={theme === "aurora" ? "rgba(255,255,255,0.92)" : theme === "maleficent" ? "#05000a" : "#0b0d15"} />
-          <div className="absolute left-2.5 bottom-2 z-[5] origin-bottom-left scale-[0.78] sm:scale-90">
-            <FaceTile player={p} theme={theme || "classic"} clubColor={ratingColor} ovrColor={ratingColor} width={92}
+          <div className="absolute left-2.5 bottom-2 z-[5] origin-bottom-left scale-[0.84] sm:scale-95">
+            <FaceTile player={p} theme={theme || "classic"} clubColor={ratingColor} ovrColor={ratingColor} width={108}
               flag={<FlagImage country={p.nationality || p.nation} size={11} />} />
           </div>
         </div>

@@ -245,10 +245,10 @@ export const PlayerCard = memo(function PlayerCard({
 
   // Шапка карточки: БОЛЬШОЕ фото игрока на фоне + мини-карточка, на которой только лицо.
   const hero = (
-    <div className="relative h-[150px] sm:h-[196px]">
+    <div className="relative h-[170px] sm:h-[220px]">
       <PlayerBackdrop name={player.name} theme={theme} clubColor={clubColor} variant="card" />
-      <div className="absolute left-3 bottom-2 sm:left-4 sm:bottom-3 z-10 origin-bottom-left scale-[0.8] sm:scale-100">
-        <FaceTile player={{ ...player, club: player.club || clubName }} theme={theme} clubColor={clubColor} ovrColor={ovrColor} width={92}
+      <div className="absolute left-3 bottom-2 sm:left-4 sm:bottom-3 z-10 origin-bottom-left scale-[0.84] sm:scale-100">
+        <FaceTile player={{ ...player, club: player.club || clubName }} theme={theme} clubColor={clubColor} ovrColor={ovrColor} width={108}
           flag={<FlagImage country={player.nationality || player.nation} size={11} />} />
       </div>
     </div>

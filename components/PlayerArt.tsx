@@ -52,7 +52,7 @@ export const PlayerBackdrop = memo(function PlayerBackdrop({ name, theme, clubCo
 
   // Фото в своём блоке, который НЕ обрезается рамкой: в окне оно чуть выступает вправо за край шапки.
   // Снизу — только мягкое затухание, по бокам масок нет.
-  const cardBox: CSSProperties = { position: "absolute", right: -6, bottom: 0, width: "82%", height: "104%" };
+  const cardBox: CSSProperties = { position: "absolute", right: -4, bottom: 0, width: "92%", height: "100%" };
   // окно игрока: фигура от нижнего края, голова чуть выше шапки. На телефоне фото живёт справа, текст слева.
   const modalBox = "absolute top-[-4%] bottom-0 left-[40%] right-[-10px] sm:top-[-5%] sm:left-[8%] sm:right-[-34px]";
   const photoFilter =
@@ -145,7 +145,7 @@ export const FaceTile = memo(function FaceTile({ player, theme, clubColor, ovrCo
       {/* лицо — слой поверх рамки, голова чуть выступает за верх карточки */}
       {!err ? (
         <img src={getPlayerPhoto(player.name)} alt={player.name} loading="lazy" decoding="async" onError={() => setErrName(player.name)}
-          style={{ position: "absolute", left: "50%", bottom: "15%", transform: "translateX(-50%)", height: "92%", width: "auto", maxWidth: "none", objectFit: "contain", zIndex: 2,
+          style={{ position: "absolute", left: "50%", bottom: "15%", transform: "translateX(-50%)", height: "94%", width: "114%", maxWidth: "none", objectFit: "contain", objectPosition: "50% 100%", zIndex: 2,
             filter: th === "maleficent" ? "drop-shadow(0 0 8px rgba(217,70,239,0.55))" : "drop-shadow(0 4px 6px rgba(0,0,0,0.35))" }} />
       ) : (
         <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", fontSize: width * 0.5, opacity: 0.2 }}>👤</div>
