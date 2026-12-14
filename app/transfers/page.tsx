@@ -14,6 +14,8 @@ import DashboardLayout from "@/app/lib/DashboardLayout";
 import { getPlayerPhoto, getClubLogo } from "@/lib/images";
 import { useClubColor } from "@/app/hooks/useClubColor";
 import { getRatingColor, FlagImage, PlayerModal } from "@/app/lib/playerComponents";
+import { PlayerBackdrop, FaceTile, EliteOverlay, SkeletonGrid } from "@/components/PlayerArt";
+import SigningCelebration from "@/components/SigningCelebration";
 import { getLeagueTheme } from "@/constants/themes";
 import { TrendingUp, TrendingDown, Lock, Search, Wallet, Tag, X as XIcon } from "lucide-react";
 import { getThemeCopy } from "@/lib/i18n";
@@ -87,13 +89,13 @@ const TransferPlayerCard = memo(function TransferPlayerCard({
   /** Название клуба — если передано, под именем игрока появляется кликабельный чип с гербом, ведущий на страницу состава этого клуба. */
   clubBadge?: string;
 }) {
-  const [imgErr, setImgErr] = useState(false);
   const router = useRouter();
   const ovr = p.overall ?? 75;
   const ratingColor = getRatingColor(ovr, theme);
 
   return (
     <div className={`relative transition-all card-lift ${ui.card} ${ui.rowShape} animate-fade-in-up ${ui.cardHover} overflow-hidden`}>
+      <EliteOverlay ovr={ovr} theme={theme || "classic"} />
       {onToggleFavorite && (
         <button onClick={onToggleFavorite}
           className="absolute top-2.5 right-2.5 z-10 w-8 h-8 rounded-full flex items-center justify-center text-lg transition-transform hover:scale-110 bg-black/20"
@@ -109,16 +111,17 @@ const TransferPlayerCard = memo(function TransferPlayerCard({
         </div>
       )}
 
-      <div className="pt-5 pb-3 px-4 flex flex-col items-center cursor-pointer" onClick={() => onOpen(p)}>
-        <div className="w-16 h-16 rounded-full flex items-center justify-center font-black text-2xl mb-2 shrink-0"
-          style={{ background: `${ratingColor}1c`, color: ratingColor, border: `2px solid ${ratingColor}55` }}>
-          {ovr}
+      <div className="cursor-pointer" onClick={() => onOpen(p)}>
+        {/* большое фото на фоне + мини-карточка только с лицом */}
+        <div className="relative h-[140px] sm:h-[160px]">
+          <PlayerBackdrop name={p.name} theme={theme || "classic"} clubColor={ratingColor} variant="card"
+            fadeColor={theme === "aurora" ? "rgba(255,255,255,0.92)" : theme === "maleficent" ? "#05000a" : "#0b0d15"} />
+          <div className="absolute left-2.5 bottom-2 z-[5] origin-bottom-left scale-[0.78] sm:scale-90">
+            <FaceTile player={p} theme={theme || "classic"} clubColor={ratingColor} ovrColor={ratingColor} width={92}
+              flag={<FlagImage country={p.nationality || p.nation} size={11} />} />
+          </div>
         </div>
-        <div className="w-14 h-14 -mt-1 mb-1.5 relative">
-          {!imgErr
-            ? <img src={getPlayerPhoto(p.name)} alt={p.name} className="w-14 h-14 object-contain" onError={() => setImgErr(true)} />
-            : <span className="text-3xl opacity-30 block text-center">👤</span>}
-        </div>
+      <div className="px-3 pb-3 pt-1 flex flex-col items-center">
         <div className={`font-black text-sm text-center leading-tight break-words max-w-full ${ui.nameColor}`}>{p.name}</div>
         <div className={`text-[11px] flex items-center justify-center gap-1 mt-1 max-w-full min-w-0 ${ui.muted}`}>
           <span className="shrink-0"><FlagImage country={p.nationality || p.nation} size={11} /></span>
@@ -134,6 +137,7 @@ const TransferPlayerCard = memo(function TransferPlayerCard({
             <span className="text-[10px] font-bold truncate max-w-[90px]">{clubBadge}</span>
           </button>
         )}
+      </div>
       </div>
 
       <div className="px-4 py-2.5 text-center font-black text-sm border-t border-current/10 truncate">
@@ -253,6 +257,7 @@ export default function TransfersPage() {
   );
   const [modalClosing, setModalClosing] = useState(false);
   const [listingTarget, setListingTarget] = useState<any | null>(null);
+  const [celebrate, setCelebrate] = useState<any | null>(null);   // игрок, которого только что подписали
 
   const openModal = useCallback((p: any) => { setModalClosing(false); setModalPlayer(p); }, []);
   const closeModal = useCallback(() => {
@@ -486,7 +491,7 @@ export default function TransfersPage() {
       const data = await res.json();
       if (res.ok && data.pendingOffer) { showToast(locale === "ru" ? `Предложение отправлено менеджеру ${data.ownerClub}. Он решит, продавать ли ${p.name}.` : `Offer sent to ${data.ownerClub}'s manager. They decide whether to sell ${p.name}.`, "ok"); setSigningPlayer(null); await loadAll(); }
       else if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Трансфер не удался" : "Transfer failed"), "err"); }
-      else { showToast(locale === "ru" ? `${p.name} подписан за ${fmtMoney(data.totalCost ?? data.fee)}` : `Signed ${p.name} for ${fmtMoney(data.totalCost ?? data.fee)}`, "ok"); setSigningPlayer(null); await loadAll(); }
+      else { showToast(locale === "ru" ? `${p.name} подписан за ${fmtMoney(data.totalCost ?? data.fee)}` : `Signed ${p.name} for ${fmtMoney(data.totalCost ?? data.fee)}`, "ok"); setSigningPlayer(null); setCelebrate(p); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Трансфер не удался" : "Transfer failed", "err"); }
     setBusyId(null);
   };
@@ -835,7 +840,7 @@ export default function TransfersPage() {
             )}
 
             {loading ? (
-              <div className={`text-center py-16 text-sm ${ui.muted}`}>{copy.commonLoading}</div>
+              <SkeletonGrid theme={theme} count={10} height={360} />
             ) : tab === "market" ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                 {filteredMarket.length === 0 && (
@@ -966,6 +971,10 @@ export default function TransfersPage() {
         )}
 
         {/* ── Подписание свободного агента ── */}
+        {celebrate && (
+          <SigningCelebration player={celebrate} theme={theme} locale={locale} onDone={() => setCelebrate(null)} />
+        )}
+
         {signingAgent && (
           <ContractPanel
             theme={theme as any}
@@ -990,6 +999,7 @@ export default function TransfersPage() {
             onSigned={() => {
               setSigningAgent(null);
               setToast({ text: locale === "ru" ? `${signingAgent.playerName} подписан!` : `${signingAgent.playerName} signed!`, kind: "ok" });
+              setCelebrate({ name: signingAgent.playerName, overall: signingAgent.overall, position: signingAgent.position });
               loadAll();
             }}
           />

@@ -252,10 +252,10 @@ export default function RoomPage() {
       <div className="grid lg:grid-cols-[1fr_380px] gap-6">
         <div className="space-y-6">
           {/* Код комнаты */}
-          <div className={`${th.card} p-6 flex flex-wrap items-center justify-between gap-4`}>
+          <div className={`${th.card} p-6 flex flex-wrap items-center justify-between gap-4`} style={{ borderStyle: "dashed", borderColor: th.codeEdge }}>
             <div>
               <p className={`${th.muted} text-xs uppercase tracking-[0.3em] mb-1`}>{t.roomCode}</p>
-              <p className={`${th.accent} text-4xl md:text-5xl font-black tracking-[0.3em] font-mono select-all`}>{code}</p>
+              <p className={`${th.code} text-4xl md:text-5xl font-black tracking-[0.3em] font-mono select-all`}>{code}</p>
               <p className={`${th.muted} text-xs mt-2`}>{t.shareHint}</p>
             </div>
             <button onClick={copyCode} className={th.btnGhost}>{copied ? t.copied : t.copy}</button>
@@ -263,17 +263,20 @@ export default function RoomPage() {
 
           {/* Игроки */}
           <div className={`${th.card} p-6`}>
-            <h2 className={`${th.title} text-sm uppercase tracking-widest mb-4`}>{t.players(members.length, state!.room.maxPlayers)}</h2>
+            <h2 className={`${th.head} text-2xl leading-none mb-4`} style={{ fontFamily: th.headFont }}>{t.players(members.length, state!.room.maxPlayers)}</h2>
             <ul className="space-y-2">
               {members.map(m => (
-                <li key={m.id} className={`flex items-center gap-3 rounded-xl px-3 py-2 border border-white/5 ${m.id === me?.id ? th.mine : ""}`}>
-                  <span title={online.has(m.id) ? t.online : t.offline} className={`w-2.5 h-2.5 rounded-full shrink-0 ${online.has(m.id) ? "bg-emerald-400" : "bg-slate-500/50"}`} />
+                <li key={m.id} className={`flex items-center gap-3 px-3 py-2.5 flex-wrap ${th.row} ${m.id === me?.id ? th.mine : ""}`}>
+                  <span className={`relative w-9 h-9 shrink-0 flex items-center justify-center font-black text-sm ${th.avatar}`}>
+                    {(m.nick || "?")[0].toUpperCase()}
+                    <span title={online.has(m.id) ? t.online : t.offline} className={`absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-black/40 ${online.has(m.id) ? "bg-emerald-400" : "bg-slate-500"}`} />
+                  </span>
                   <span className="font-bold truncate">{m.nick}{m.id === me?.id && <span className={`${th.muted} font-normal text-xs`}> ({t.you})</span>}</span>
                   {m.isHost && <span className={`${th.accent} text-[10px] font-black uppercase tracking-widest`}>{t.hostBadge}</span>}
                   <span className="flex-1" />
                   {m.clubId ? (
                     <span className="flex items-center gap-2 text-sm">
-                      <img src={getClubLogo(m.clubId) || "/logo.png"} alt="" className="w-5 h-5 object-contain" />
+                      <img src={getClubLogo(m.clubId) || "/logo.png"} alt="" className="w-6 h-6 object-contain" />
                       <span className="hidden sm:inline truncate max-w-[160px]">{m.clubId}</span>
                     </span>
                   ) : <span className={`${th.muted} text-xs`}>{t.noClub}</span>}

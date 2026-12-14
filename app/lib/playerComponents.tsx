@@ -2,7 +2,7 @@
 import { memo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getClubLogo } from "@/data/clublogos";
-import { PlayerBackdrop, FaceTile } from "@/components/PlayerArt";
+import { PlayerBackdrop, FaceTile, EliteOverlay } from "@/components/PlayerArt";
 
 const FLAG_CODE_MAP: Record<string, string> = {
   "ENGLAND": "gb-eng", "SCOTLAND": "gb-sct", "WALES": "gb-wls", "NORTHERN IRELAND": "ie",
@@ -245,9 +245,9 @@ export const PlayerCard = memo(function PlayerCard({
 
   // Шапка карточки: БОЛЬШОЕ фото игрока на фоне + мини-карточка, на которой только лицо.
   const hero = (
-    <div className="relative h-[196px]">
+    <div className="relative h-[150px] sm:h-[196px]">
       <PlayerBackdrop name={player.name} theme={theme} clubColor={clubColor} variant="card" />
-      <div className="absolute left-4 bottom-3 z-10">
+      <div className="absolute left-3 bottom-2 sm:left-4 sm:bottom-3 z-10 origin-bottom-left scale-[0.8] sm:scale-100">
         <FaceTile player={{ ...player, club: player.club || clubName }} theme={theme} clubColor={clubColor} ovrColor={ovrColor} width={92}
           flag={<FlagImage country={player.nationality || player.nation} size={11} />} />
       </div>
@@ -272,6 +272,7 @@ export const PlayerCard = memo(function PlayerCard({
           style={{ background: `linear-gradient(90deg, transparent, ${clubColor}80, transparent)` }} />
 
         {hero}
+        <EliteOverlay ovr={ovr} theme={theme} />
 
         <div className="px-5 pb-5">
           <div className="mb-3">
@@ -330,6 +331,7 @@ export const PlayerCard = memo(function PlayerCard({
         <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-[32px]"
           style={{ background: `radial-gradient(ellipse at 50% 0%, ${clubColor}10, transparent 70%)` }} />
         {hero}
+        <EliteOverlay ovr={ovr} theme={theme} />
 
         <div className="px-5 pb-5">
           <div className="mb-4">
@@ -388,6 +390,7 @@ export const PlayerCard = memo(function PlayerCard({
       <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
         style={{ background: `radial-gradient(ellipse at 50% 0%, rgba(232,121,249,0.07), transparent 65%)` }} />
         {hero}
+        <EliteOverlay ovr={ovr} theme={theme} />
 
       <div className="px-4 pb-4">
         <div className="mb-3">
@@ -748,18 +751,18 @@ export function PlayerModal({
         </button>
 
         {/* ── HERO: большое фото игрока ── */}
-        <div className="relative shrink-0 h-[330px] sm:h-auto sm:min-h-[500px] sm:w-[330px] [border-top-right-radius:var(--r)] sm:[border-top-right-radius:0]"
+        <div className="relative shrink-0 h-[230px] sm:h-auto sm:min-h-[500px] sm:w-[330px] [border-top-right-radius:var(--r)] sm:[border-top-right-radius:0]"
           style={{ zIndex: 3, ["--r" as string]: `${cfg.panel.borderRadius}px` }}>
           <PlayerBackdrop name={player.name} theme={theme} clubColor={clubColor} variant="modal" radius={cfg.panel.borderRadius} />
-          <div style={{ position: "absolute", top: 22, left: 22, right: 60, zIndex: 5, animation: "heroTextIn .5s cubic-bezier(.16,1,.3,1) both" }}>
+          <div className="absolute z-[5] top-4 left-4 right-[58%] sm:top-[22px] sm:left-[22px] sm:right-[60px]" style={{ animation: "heroTextIn .5s cubic-bezier(.16,1,.3,1) both" }}>
             {firstName && (
-              <div style={{ fontFamily: heroTxt.font, fontSize: 15, fontWeight: 800, letterSpacing: "0.2em", textTransform: "uppercase", color: heroTxt.first, textShadow: th === "aurora" ? "0 0 6px #fff" : "0 1px 3px rgba(0,0,0,0.8)" }}>{firstName}</div>
+              <div style={{ fontFamily: heroTxt.font, fontSize: 13, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: heroTxt.first, textShadow: th === "aurora" ? "0 0 6px #fff" : "0 1px 3px rgba(0,0,0,0.8)" }}>{firstName}</div>
             )}
-            <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.95, fontSize: "clamp(2rem,9vw,2.9rem)", wordBreak: "break-word", ...heroTxt.last }}>{lastName}</div>
-            <div style={{ marginTop: 14, fontFamily: heroTxt.font, fontSize: 12, fontWeight: 900, letterSpacing: "0.3em", textTransform: "uppercase", color: heroTxt.label, textShadow: th === "aurora" ? "0 0 6px #fff" : "0 1px 3px rgba(0,0,0,0.8)" }}>
+            <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.95, fontSize: "clamp(1.45rem,7vw,2.9rem)", wordBreak: "break-word", ...heroTxt.last }}>{lastName}</div>
+            <div style={{ marginTop: 8, fontFamily: heroTxt.font, fontSize: 11, fontWeight: 900, letterSpacing: "0.3em", textTransform: "uppercase", color: heroTxt.label, textShadow: th === "aurora" ? "0 0 6px #fff" : "0 1px 3px rgba(0,0,0,0.8)" }}>
               ▾ {locale === "ru" ? "Общий" : "Overall"}
             </div>
-            <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.9, fontSize: "clamp(3.6rem,17vw,5.6rem)", ...heroTxt.ovr }}>{ovr}</div>
+            <div style={{ fontFamily: heroTxt.font, fontWeight: 900, lineHeight: 0.9, fontSize: "clamp(2.9rem,14vw,5.6rem)", ...heroTxt.ovr }}>{ovr}</div>
           </div>
           <div style={{ position: "absolute", left: 16, right: 16, bottom: 14, zIndex: 5, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <PosBadge pos={player.position || "CM"} theme={theme} />
@@ -768,8 +771,8 @@ export function PlayerModal({
         </div>
 
         {/* ── ИНФО И СТАТЫ ── */}
-        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto" style={{ position: "relative", zIndex: 2, padding: "24px 24px 24px", display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ paddingRight: 40 }}>
+        <div className="flex-1 min-w-0 min-h-0 overflow-y-auto p-4 sm:p-6" style={{ position: "relative", zIndex: 2, display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="sm:pr-10">
             <div style={{ fontSize: 10, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.4em", color: cfg.posLabel, marginBottom: 6 }}>
               {player.position || "MID"}{player.alternatePositions?.length > 0 && <span style={{ marginLeft: 8, opacity: 0.6 }}>· {player.alternatePositions.join(" · ")}</span>}
             </div>

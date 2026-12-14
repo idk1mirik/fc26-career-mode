@@ -52,15 +52,15 @@ export default function RoomChat({ messages, myNick, locale, theme, onSend }: {
 
   return (
     <div className={`${th.card} flex flex-col h-[420px] lg:h-full min-h-[320px] p-4`}>
-      <h2 className={`${th.title} text-sm uppercase tracking-widest mb-3`}>{t.chat}</h2>
+      <h2 className={`${th.head} text-2xl leading-none mb-3 flex items-center gap-2`} style={{ fontFamily: th.headFont }}>💬 {t.chat}</h2>
       <div ref={listRef} className="flex-1 overflow-y-auto space-y-2 pr-1">
-        {messages.length === 0 && <p className={`${th.muted} text-sm`}>{t.chatEmpty}</p>}
+        {messages.length === 0 && <div className={`${th.muted} text-sm text-center py-8`}><div className="text-3xl mb-2 opacity-50">💬</div>{t.chatEmpty}</div>}
         {messages.map(m => m.kind === "system" ? (
           <p key={m.id} className={`${th.rowSystem} text-xs text-center`}>{systemText(m.body)}</p>
         ) : (
           <div key={m.id} className={`flex flex-col ${m.nick === myNick ? "items-end" : "items-start"}`}>
             <span className={`${th.muted} text-[10px] mb-0.5`}>{m.nick}</span>
-            <span className={`${m.nick === myNick ? th.bubbleMe : th.bubbleOther} px-3 py-1.5 rounded-2xl text-sm max-w-[85%] break-words`}>{m.body}</span>
+            <span className={`${m.nick === myNick ? th.bubbleMe : th.bubbleOther} px-3.5 py-2 ${th.bubbleShape} text-sm max-w-[85%] break-words shadow-sm`}>{m.body}</span>
           </div>
         ))}
       </div>

@@ -79,7 +79,7 @@ export function Tabs<T extends string>({ theme, value, onChange, items }: {
 }) {
   const t = pageTheme(theme); const isM = theme === "maleficent", isA = theme === "aurora";
   return (
-    <div className="flex gap-2 flex-wrap">
+    <div className="scroll-row -mx-1 px-1 py-1">
       {items.map(it => {
         const on = it.key === value;
         return (

@@ -61,9 +61,15 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
         )}
         <Link href={`/multiplayer/${roomCode}?stay=1`} className={th.btnGhost}>{t.tour.lobby}</Link>
       </div>
+      {!finished && needed.length > 0 && (
+        <div className="mt-3 h-1.5 overflow-hidden" style={{ background: `${th.hex}22`, borderRadius: th.pill === "rounded-none" ? 0 : 999 }}>
+          <div className="h-full transition-all duration-500" style={{ width: `${Math.round((readyCount / needed.length) * 100)}%`, background: th.hex, boxShadow: `0 0 10px ${th.hex}` }} />
+        </div>
+      )}
       <ul className="flex flex-wrap gap-2 mt-3">
         {members.map(m => (
-          <li key={m.id} className={`text-xs rounded-full border px-3 py-1 ${m.tickReady ? th.chipOn : th.chipOff} ${m.id === tour.me?.id ? th.mine : ""}`}>
+          <li key={m.id} className={`text-xs border pl-1 pr-3 py-1 flex items-center gap-1.5 ${th.pill} ${m.tickReady ? th.chipOn : th.chipOff} ${m.id === tour.me?.id ? th.mine : ""}`}>
+            <span className={`w-5 h-5 flex items-center justify-center text-[10px] font-black shrink-0 ${th.avatar}`}>{(m.nick || "?")[0].toUpperCase()}</span>
             {m.tickReady ? "✓ " : ""}{m.nick}{m.clubId ? ` · ${m.clubId}` : ""}{!hasMatch(m) ? ` · ${t.tour.noMatch}` : ""}
           </li>
         ))}

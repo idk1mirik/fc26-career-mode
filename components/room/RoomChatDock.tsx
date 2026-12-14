@@ -31,7 +31,7 @@ export default function RoomChatDock({ messages, myNick, locale, theme, onSend }
       <button onClick={() => setOpen(o => !o)} className={`${th.btn} !rounded-full !px-5 !py-3 shadow-xl relative`}>
         {open ? "×" : `💬 ${t.chat}`}
         {!open && unread > 0 && (
-          <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[11px] font-black rounded-full min-w-[1.4rem] h-[1.4rem] flex items-center justify-center px-1">{unread > 9 ? "9+" : unread}</span>
+          <span className="absolute -top-2 -right-2 animate-bounce bg-red-500 text-white text-[11px] font-black rounded-full min-w-[1.4rem] h-[1.4rem] flex items-center justify-center px-1">{unread > 9 ? "9+" : unread}</span>
         )}
       </button>
     </div>

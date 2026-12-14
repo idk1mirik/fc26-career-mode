@@ -179,3 +179,81 @@ button, [role="button"], h1, h2, h3, h4, label, th {
 /* flex-/grid-детям разрешаем сжиматься меньше размера содержимого — иначе
    длинный текст раздвигает родителя вместо переноса/обрезки. */
 .fit-text { min-width: 0; overflow-wrap: anywhere; }
+
+
+/* ══ Общая полировка под три темы ══════════════════════════════════════════
+   Тема приходит из <html data-theme="classic|aurora|maleficent"> (см. StoreHydrator).
+   Ничего не переопределяет разметку страниц — только мелочи, которые были одинаковыми во всех темах. */
+
+html { -webkit-text-size-adjust: 100%; }
+html[data-theme="classic"]    { --bg: #04060f; --text: #ffffff;  color-scheme: dark; }
+html[data-theme="aurora"]     { --bg: #fef6ff; --text: #500724;  color-scheme: light; }
+html[data-theme="maleficent"] { --bg: #04000a; --text: #f3e8ff;  color-scheme: dark; }
+
+/* Телефон: без серой вспышки при тапе, без задержки/двойного тапа-зума на кнопках, без «резинового» белого фона */
+a, button, [role="button"], input, select, textarea, label { -webkit-tap-highlight-color: transparent; }
+button, [role="button"], a, select { touch-action: manipulation; }
+body { overscroll-behavior-y: none; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+
+/* Выделение текста в цвет темы */
+html[data-theme="classic"]    ::selection { background: rgba(52, 211, 153, 0.35); color: #fff; }
+html[data-theme="aurora"]     ::selection { background: rgba(244, 114, 182, 0.35); color: #500724; }
+html[data-theme="maleficent"] ::selection { background: rgba(217, 70, 239, 0.45); color: #fff; }
+
+/* Скроллбар: тоньше и в цвет темы (в том числе внутри модалок и списков) */
+* { scrollbar-width: thin; }
+html[data-theme="classic"]    * { scrollbar-color: #334155 transparent; }
+html[data-theme="aurora"]     * { scrollbar-color: #f9a8d4 transparent; }
+html[data-theme="maleficent"] * { scrollbar-color: #7e22ce transparent; }
+html[data-theme="aurora"]     ::-webkit-scrollbar-thumb { background: #f9a8d4; }
+html[data-theme="aurora"]     ::-webkit-scrollbar-thumb:hover { background: #f472b6; }
+html[data-theme="maleficent"] ::-webkit-scrollbar-thumb { background: #581c87; border-radius: 0; }
+html[data-theme="maleficent"] ::-webkit-scrollbar-thumb:hover { background: #a21caf; }
+::-webkit-scrollbar { height: 10px; }
+
+/* Фокус с клавиатуры: заметное кольцо в цвет темы (мышью/тапом не появляется) */
+:focus-visible { outline: 2px solid #34d399; outline-offset: 2px; }
+html[data-theme="aurora"]     :focus-visible { outline-color: #ec4899; }
+html[data-theme="maleficent"] :focus-visible { outline-color: #e879f9; outline-offset: 1px; }
+
+/* Нет «залипшего» hover на сенсорных экранах: карточка не застревает приподнятой после тапа */
+@media (hover: none) {
+  .card-lift:hover { transform: none; box-shadow: none; }
+}
+
+/* Горизонтальные ряды (вкладки, фильтры) на телефоне: прокрутка вместо многоэтажного переноса, без полосы */
+.scroll-row { display: flex; gap: 0.5rem; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity; }
+.scroll-row::-webkit-scrollbar { display: none; }
+.scroll-row > * { flex-shrink: 0; scroll-snap-align: start; white-space: nowrap; }
+@media (min-width: 640px) { .scroll-row { flex-wrap: wrap; overflow: visible; } }
+
+
+/* ══ Скелетоны, «элитные» карточки, празднование подписания ══════════════ */
+@keyframes skShimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+.sk-shimmer {
+  background-image: linear-gradient(100deg, transparent 30%, var(--sk-hi, rgba(255,255,255,0.08)) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: skShimmer 1.4s linear infinite;
+}
+
+/* Блик, пробегающий по карточкам 90+ */
+@keyframes eliteSweep { 0% { transform: translateX(-130%) skewX(-18deg); } 60%, 100% { transform: translateX(260%) skewX(-18deg); } }
+.elite-sheen::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 38%;
+  background: linear-gradient(100deg, transparent, var(--elite-sheen, rgba(255,255,255,0.28)), transparent);
+  animation: eliteSweep 4.2s ease-in-out infinite;
+}
+
+@keyframes signBackdrop { from { opacity: 0; } to { opacity: 1; } }
+@keyframes signCard { 0% { opacity: 0; transform: scale(0.4) rotate(-10deg); } 55% { transform: scale(1.12) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes signText { 0% { opacity: 0; transform: translateY(16px) scale(0.9); letter-spacing: 0.5em; } 100% { opacity: 1; transform: none; } }
+@keyframes confettiFall {
+  0%   { transform: translate3d(0, -12vh, 0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 1; }
+  100% { transform: translate3d(var(--dx, 0px), 110vh, 0) rotate(var(--rot, 540deg)); opacity: 0.9; }
+}
+.confetti-bit { position: absolute; top: 0; animation: confettiFall var(--dur, 2.2s) cubic-bezier(0.25, 0.6, 0.4, 1) var(--delay, 0s) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-shimmer, .elite-sheen::after, .confetti-bit { animation: none !important; }
+}

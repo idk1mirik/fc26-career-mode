@@ -36,8 +36,8 @@ export const BigPhoto = memo(function BigPhoto({ name, objectPosition = "100% 10
 // ─── ФОН С БОЛЬШИМ ФОТО (под каждую тему) ──────────────────────────────────────
 // variant "card"  — фото справа, слева затемнение под мини-карточку;
 // variant "modal" — фото на всю шапку, плавно уходит вниз.
-export const PlayerBackdrop = memo(function PlayerBackdrop({ name, theme, clubColor, variant = "card", radius = 0 }: {
-  name: string; theme: string; clubColor: string; variant?: "card" | "modal"; radius?: number;
+export const PlayerBackdrop = memo(function PlayerBackdrop({ name, theme, clubColor, variant = "card", radius = 0, fadeColor }: {
+  name: string; theme: string; clubColor: string; variant?: "card" | "modal"; radius?: number; fadeColor?: string;
 }) {
   const th = artTheme(theme);
   const isCard = variant === "card";
@@ -48,13 +48,13 @@ export const PlayerBackdrop = memo(function PlayerBackdrop({ name, theme, clubCo
       : th === "aurora"
         ? `linear-gradient(150deg, #fdf2f8 0%, ${clubColor}40 52%, #ddd6fe 100%)`
         : `linear-gradient(160deg, #1a0030 0%, #07000d 70%)`;
-  const fadeTo = th === "classic" ? "#0d1117" : th === "aurora" ? "rgba(255,255,255,0.96)" : "#0a0014";
+  const fadeTo = fadeColor ?? (th === "classic" ? "#0d1117" : th === "aurora" ? "rgba(255,255,255,0.96)" : "#0a0014");
 
   // Фото в своём блоке, который НЕ обрезается рамкой: в окне оно чуть выступает вправо за край шапки.
   // Снизу — только мягкое затухание, по бокам масок нет.
-  const photoBox: CSSProperties = isCard
-    ? { position: "absolute", right: -4, bottom: 0, width: "74%", height: "100%" }
-    : { position: "absolute", top: "33%", bottom: 0, left: "6%", right: -22 };
+  const cardBox: CSSProperties = { position: "absolute", right: -6, bottom: 0, width: "82%", height: "104%" };
+  // окно игрока: фигура от нижнего края, голова чуть выше шапки. На телефоне фото живёт справа, текст слева.
+  const modalBox = "absolute top-[-4%] bottom-0 left-[40%] right-[-10px] sm:top-[-5%] sm:left-[8%] sm:right-[-34px]";
   const photoFilter =
     th === "classic" ? "saturate(1.05) contrast(1.03)"
       : th === "aurora" ? "saturate(1.1) brightness(1.04)"
@@ -85,7 +85,7 @@ export const PlayerBackdrop = memo(function PlayerBackdrop({ name, theme, clubCo
       </div>
 
       {/* большое фото целиком */}
-      <div style={{ ...photoBox, ...maskStyle("linear-gradient(to bottom, #000 78%, transparent 100%)"), pointerEvents: "none" }}>
+      <div className={isCard ? undefined : modalBox} style={{ ...(isCard ? cardBox : {}), ...maskStyle("linear-gradient(to bottom, #000 88%, transparent 100%)"), pointerEvents: "none" }}>
         <BigPhoto name={name} imgStyle={{ filter: photoFilter }} />
       </div>
 
@@ -166,3 +166,51 @@ export const FaceTile = memo(function FaceTile({ player, theme, clubColor, ovrCo
     </div>
   );
 });
+
+// ─── РЕДКИЕ ИГРОКИ ──────────────────────────────────────────────────────────────
+/** 0 — обычный, 1 — звезда (86–89), 2 — элита (90+). */
+export const eliteTier = (ovr: number): 0 | 1 | 2 => (ovr >= 90 ? 2 : ovr >= 86 ? 1 : 0);
+
+/** Рамка и блик поверх карточки. Родитель должен быть relative (и обычно overflow-hidden). */
+export function EliteOverlay({ ovr, theme }: { ovr: number; theme: string }) {
+  const tier = eliteTier(ovr);
+  if (!tier) return null;
+  const th = artTheme(theme);
+  const c = th === "classic" ? "#fbbf24" : th === "aurora" ? "#c084fc" : "#e879f9";
+  const glow = th === "classic" ? "rgba(251,191,36,0.35)" : th === "aurora" ? "rgba(192,132,252,0.4)" : "rgba(217,70,239,0.5)";
+  return (
+    <div className={tier === 2 ? "elite-sheen" : undefined} aria-hidden
+      style={{ position: "absolute", inset: 0, zIndex: 30, pointerEvents: "none", overflow: "hidden", borderRadius: "inherit",
+        border: `${tier === 2 ? 2 : 1.5}px solid ${c}${tier === 2 ? "" : "88"}`,
+        boxShadow: `inset 0 0 ${tier === 2 ? 26 : 14}px ${glow}, 0 0 ${tier === 2 ? 22 : 0}px ${glow}`,
+        ["--elite-sheen" as string]: th === "aurora" ? "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.25)" }} />
+  );
+}
+
+// ─── СКЕЛЕТОНЫ ──────────────────────────────────────────────────────────────────
+/** Заглушка карточки игрока на время загрузки. */
+export function PlayerCardSkeleton({ theme, height = 330 }: { theme: string; height?: number }) {
+  const th = artTheme(theme);
+  const box = th === "classic" ? "bg-white/[0.03] border border-white/[0.07] rounded-2xl" : th === "aurora" ? "bg-white/70 border border-pink-100 rounded-[28px]" : "bg-black/60 border border-purple-900/40 rounded-none";
+  const bar = th === "classic" ? "bg-white/[0.07]" : th === "aurora" ? "bg-pink-100" : "bg-purple-950/60";
+  const hi = th === "aurora" ? "rgba(255,255,255,0.9)" : th === "maleficent" ? "rgba(217,70,239,0.14)" : "rgba(255,255,255,0.08)";
+  return (
+    <div className={`relative overflow-hidden ${box}`} style={{ height, ["--sk-hi" as string]: hi }}>
+      <div className={`h-[150px] sm:h-[190px] ${bar} sk-shimmer`} />
+      <div className="p-3 space-y-2.5">
+        <div className={`h-4 w-3/4 rounded ${bar}`} />
+        <div className={`h-3 w-1/2 rounded ${bar}`} />
+        <div className="grid grid-cols-3 gap-2 pt-1">{[0, 1, 2].map(i => <div key={i} className={`h-9 rounded-lg ${bar}`} />)}</div>
+      </div>
+      <div className="absolute inset-0 sk-shimmer pointer-events-none" />
+    </div>
+  );
+}
+
+export function SkeletonGrid({ theme, count = 10, height }: { theme: string; count?: number; height?: number }) {
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+      {Array.from({ length: count }, (_, i) => <PlayerCardSkeleton key={i} theme={theme} height={height} />)}
+    </div>
+  );
+}
