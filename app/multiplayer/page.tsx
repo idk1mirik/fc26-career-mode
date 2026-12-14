@@ -178,6 +178,52 @@ function WaitingDots({ theme }: { theme: string }) {
   );
 }
 
+// ─── ТЕКСТЫ ТЕМ НА РУССКОМ ─────────────────────────────────────────────────────
+// Английские тексты лежат прямо в CONFIGS; при locale === "ru" поверх накладываются эти.
+type MpText = {
+  back: string; eyebrow: string; title: string; subtitle?: string; pill: string;
+  hostBadge: string; hostTitle: string; hostSub: string; hostStatus: string; hostBtn: string;
+  joinBadge: string; joinTitle: string; joinPlaceholder: string; joinBtn: string; joinSub: string;
+  divider: string; roomCode: string; invalid: string; combat: string;
+};
+const MP_RU: Record<"classic" | "aurora" | "maleficent", MpText> = {
+  classic: {
+    back: "← НАЗАД", eyebrow: "// МУЛЬТИПЛЕЕР //", title: "ТАКТИЧЕСКАЯ\nКОМНАТА", pill: "ПОИСК ИГРОКОВ · 2 МЕСТА",
+    hostBadge: "СОЗДАТЬ КОМНАТУ", hostTitle: "Твоя комната", hostSub: "Поделись кодом · Жди соперника · Побеждай", hostStatus: "ОЖИДАНИЕ СОПЕРНИКА", hostBtn: "СОЗДАТЬ КОМНАТУ →",
+    joinBadge: "ВОЙТИ В КОМНАТУ", joinTitle: "Вход в комнату", joinPlaceholder: "КОД КОМНАТЫ", joinBtn: "ВОЙТИ →", joinSub: "Код из 6 символов: буквы и цифры",
+    divider: "ИЛИ", roomCode: "Код комнаты", invalid: "НЕВЕРНЫЙ КОД", combat: "// БОЙ НАЧИНАЕТСЯ //",
+  },
+  aurora: {
+    back: "← Назад", eyebrow: "✦ Мультиплеер-мечта ✦", title: "Играем\nвместе", subtitle: "Твоя легенда станет больше с соперником.", pill: "Мир грёз открыт · Ждём соперников",
+    hostBadge: "ТВОЙ МИР", hostTitle: "Твоя комната мечты", hostSub: "Поделись кодом и пригласи соперника", hostStatus: "Ждём ещё одного мечтателя…", hostBtn: "Открыть комнату →",
+    joinBadge: "ВХОД В МИР", joinTitle: "Войти в комнату", joinPlaceholder: "введи код", joinBtn: "Войти в мир грёз →", joinSub: "Код из 6 символов от соперника",
+    divider: "или", roomCode: "Код комнаты", invalid: "Неверный код", combat: "// БОЙ НАЧИНАЕТСЯ //",
+  },
+  maleficent: {
+    back: "← НАЗАД", eyebrow: "⛓ ПРОТОКОЛ ПУСТОТЫ · МУЛЬТИПЛЕЕР ⛓", title: "ТАКТИЧЕСКАЯ\nПУСТОТА", pill: "ПОИСК В ПУСТОТЕ · АКТИВЕН",
+    hostBadge: "⛓ СОЗДАТЬ СЕТКУ", hostTitle: "Твой домен", hostSub: ">_ ПЕРЕДАЙ КОД СОПЕРНИКУ", hostStatus: ">_ СКАНИРУЮ ПУСТОТУ В ПОИСКАХ СОПЕРНИКА…", hostBtn: "ОТКРЫТЬ ДОМЕН →",
+    joinBadge: "🔮 ВТОРЖЕНИЕ", joinTitle: "Войти в пустоту", joinPlaceholder: "КОД ПУСТОТЫ", joinBtn: "⛓ ВТОРГНУТЬСЯ →", joinSub: ">_ ВВЕДИ 6-ЗНАЧНУЮ ПОДПИСЬ ПУСТОТЫ",
+    divider: "|ИЛИ|", roomCode: "Код комнаты", invalid: "НЕВЕРНЫЙ КОД", combat: "// БОЙ НАЧИНАЕТСЯ //",
+  },
+};
+const MP_EN_EXTRA = {
+  classic: { hostBtn: "START HOSTING →", roomCode: "Room Code", invalid: "INVALID CODE", combat: "// COMBAT INITIALIZED //" },
+  aurora: { hostBtn: "Open Room →", roomCode: "Room Code", invalid: "Invalid code", combat: "// COMBAT INITIALIZED //" },
+  maleficent: { hostBtn: "OPEN DOMAIN →", roomCode: "Room Code", invalid: "INVALID CODE", combat: "// COMBAT INITIALIZED //" },
+};
+function localizeCfg(cfg: any, locale: string, theme: "classic" | "aurora" | "maleficent") {
+  const ru = locale === "ru" ? MP_RU[theme] : null;
+  if (!ru) return cfg;
+  return {
+    ...cfg,
+    back: { ...cfg.back, label: ru.back },
+    header: { ...cfg.header, eyebrowText: ru.eyebrow, titleText: ru.title, ...(ru.subtitle && "subtitleText" in cfg.header ? { subtitleText: ru.subtitle } : {}), pill: { ...cfg.header.pill, text: ru.pill } },
+    hostCard: { ...cfg.hostCard, badge: { ...cfg.hostCard.badge, text: ru.hostBadge }, titleText: ru.hostTitle, subText: ru.hostSub, statusText: ru.hostStatus },
+    joinCard: { ...cfg.joinCard, badge: { ...cfg.joinCard.badge, text: ru.joinBadge }, titleText: ru.joinTitle, inputPlaceholder: ru.joinPlaceholder, btnText: ru.joinBtn, subText: ru.joinSub },
+    divider: { ...cfg.divider, label: ru.divider },
+  };
+}
+
 // ─── THEME CONFIGS ────────────────────────────────────────────────────────────
 const CONFIGS = {
   classic: {
@@ -358,7 +404,11 @@ const CONFIGS = {
 // ─── MAIN ─────────────────────────────────────────────────────────────────────
 export default function MultiplayerPage() {
   const theme = useThemeStore((s) => s.theme) as keyof typeof CONFIGS;
-  const cfg = CONFIGS[theme] ?? CONFIGS.classic;
+  const baseCfg = CONFIGS[theme] ?? CONFIGS.classic;
+  const locale = useCareerStore(s => s.locale);
+  const themeKey: "classic" | "aurora" | "maleficent" = theme === "aurora" || theme === "maleficent" ? theme : "classic";
+  const cfg = localizeCfg(baseCfg, locale, themeKey);
+  const tx = locale === "ru" ? MP_RU[themeKey] : ({ ...MP_EN_EXTRA[themeKey] } as Pick<MpText, "hostBtn" | "roomCode" | "invalid" | "combat">);
   const hdr = (cfg as any).header;
 
   const [mounted, setMounted] = useState(false);
@@ -366,7 +416,6 @@ export default function MultiplayerPage() {
   const [nick, setNick] = useState("");
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState("");
-  const locale = useCareerStore(s => s.locale);
   const [joinInput, setJoinInput] = useState("");
   const [joinError, setJoinError] = useState(false);
   const router = useRouter();
@@ -519,7 +568,7 @@ export default function MultiplayerPage() {
           {/* Title */}
           <div className="anim-in anim-d2">
             {theme === "maleficent" && (
-              <div className="font-mono text-purple-500/30 text-xs tracking-[0.5em] mb-3 uppercase">// COMBAT INITIALIZED //</div>
+              <div className="font-mono text-purple-500/30 text-xs tracking-[0.5em] mb-3 uppercase">{tx.combat}</div>
             )}
             <h1 className={hdr.title} style={hdr.titleStyle}>
               {hdr.titleText.split("\n").map((line: string, i: number) => (
@@ -559,7 +608,7 @@ export default function MultiplayerPage() {
 
                 {/* Code display */}
                 <div>
-                  <p className={c.codeLabel} style={(c as any).codeLabelStyle}>Room Code</p>
+                  <p className={c.codeLabel} style={(c as any).codeLabelStyle}>{tx.roomCode}</p>
                   <div className={`${c.codeBox} code-pulse room-code`}>
                     {roomCode}
                   </div>
@@ -585,7 +634,7 @@ export default function MultiplayerPage() {
                     className={cfg.joinCard.btnCls}
                     style={{ marginTop: 8, opacity: creating || nick.trim().length < 2 ? 0.5 : 1 }}
                   >
-                    {creating ? "…" : theme === "maleficent" ? "OPEN DOMAIN →" : theme === "aurora" ? "Open Room →" : "START HOSTING →"}
+                    {creating ? "…" : tx.hostBtn}
                   </button>
                   {createError && <p className="text-red-400 text-xs mt-2">{createError}</p>}
                 </div>
@@ -637,7 +686,7 @@ export default function MultiplayerPage() {
                     disabled={joinInput.length < 6}
                     style={{ opacity: joinInput.length < 6 ? 0.5 : 1 }}
                   >
-                    {joinError ? "INVALID CODE" : c.btnText}
+                    {joinError ? tx.invalid : c.btnText}
                   </button>
                 </div>
 

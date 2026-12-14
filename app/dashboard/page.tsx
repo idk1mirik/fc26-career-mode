@@ -127,8 +127,9 @@ function StandingsTable({ standings, userClub, ui, theme, glowColor, leagueName 
   standings: any[]; userClub: string; ui: any; theme: string; glowColor: string; leagueName?: string;
 }) {
   const router = useRouter();
+  const ruLocale = useCareerStore(s => s.locale) === "ru";
   if (!standings.length) return (
-    <div className={`text-center py-8 ${ui.muted} text-sm`}>No standings yet</div>
+    <div className={`text-center py-8 ${ui.muted} text-sm`}>{ruLocale ? "Таблицы пока нет" : "No standings yet"}</div>
   );
   return (
     <div className="overflow-x-auto">

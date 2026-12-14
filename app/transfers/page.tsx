@@ -420,7 +420,7 @@ export default function TransfersPage() {
 
   const handleLoanOut = async (p: any) => {
     if (!seasonId) return;
-    if (squad.length <= 15) { showToast("Squad too small to loan out — need at least 15 players", "err"); return; }
+    if (squad.length <= 15) { showToast(locale === "ru" ? "В составе слишком мало игроков для аренды — нужно минимум 15" : "Squad too small to loan out — need at least 15 players", "err"); return; }
     setBusyId(p.id);
     try {
       const res = await fetch("/api/transfers/loan-out", {
@@ -508,7 +508,7 @@ export default function TransfersPage() {
 
   const handleQuickSell = async (p: any) => {
     if (!seasonId || pendingSale) return;
-    if (squad.length <= 15) { showToast("Squad too small to sell — need at least 15 players", "err"); return; }
+    if (squad.length <= 15) { showToast(locale === "ru" ? "В составе слишком мало игроков для продажи — нужно минимум 15" : "Squad too small to sell — need at least 15 players", "err"); return; }
     const withBuyback = window.confirm(locale === "ru"
       ? `Продать ${p.name}?\n\nOK — с опцией обратного выкупа (сможешь выкупить обратно позже за ~140% суммы продажи)\nОтмена — обычная продажа без выкупа`
       : `Sell ${p.name}?\n\nOK — with a buyback option (you can buy them back later for ~140% of the sale price)\nCancel — sell outright, no buyback`);
@@ -539,7 +539,7 @@ export default function TransfersPage() {
       if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Не удалось продать" : "Sale failed"), "err"); }
       else {
         const buybackNote = withBuyback ? (locale === "ru" ? ` — выкуп за ${fmtMoney(data.buybackPrice)}` : ` — buyback for ${fmtMoney(data.buybackPrice)}`) : "";
-        showToast(`Quick-sold ${p.name} for ${fmtMoney(data.fee)} (-${data.discountApplied}%)${buybackNote}`, "ok");
+        showToast(locale === "ru" ? `${p.name} продан быстро за ${fmtMoney(data.fee)} (−${data.discountApplied}%)${buybackNote}` : `Quick-sold ${p.name} for ${fmtMoney(data.fee)} (-${data.discountApplied}%)${buybackNote}`, "ok");
         await loadAll();
       }
     } catch (e) { showToast(locale === "ru" ? "Не удалось продать" : "Sale failed", "err"); }
@@ -573,7 +573,7 @@ export default function TransfersPage() {
       });
       const data = await res.json();
       if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Не удалось отменить" : "Failed to cancel"), "err"); }
-      else { showToast(`Listing pulled from the market`, "ok"); await loadAll(); }
+      else { showToast(locale === "ru" ? "Лот снят с рынка" : "Listing pulled from the market", "ok"); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Не удалось отменить" : "Failed to cancel", "err"); }
     setBusyId(null);
   };

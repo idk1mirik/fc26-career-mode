@@ -2,7 +2,8 @@
 import { memo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { getClubLogo } from "@/data/clublogos";
-import { PlayerBackdrop, FaceTile, EliteOverlay } from "@/components/PlayerArt";
+import { PlayerBackdrop, FaceTile, EliteOverlay, eliteTier } from "@/components/PlayerArt";
+import { useCareerStore } from "@/app/store/careerStore";
 
 const FLAG_CODE_MAP: Record<string, string> = {
   "ENGLAND": "gb-eng", "SCOTLAND": "gb-sct", "WALES": "gb-wls", "NORTHERN IRELAND": "ie",
@@ -219,6 +220,7 @@ export const PlayerCard = memo(function PlayerCard({
 }: {
   player: any; clubName: string; clubColor: string; theme: string; index: number; onOpen: () => void;
 }) {
+  const ru = useCareerStore(s => s.locale) === "ru";
   const isGK = player.position === "GK";
   const stats = isGK
     ? [
@@ -293,11 +295,11 @@ export const PlayerCard = memo(function PlayerCard({
           <div className="flex flex-col gap-1 pt-1 border-t border-white/[0.05]">
             <div className="flex items-center justify-between">
               <span className="text-[9px] text-white/25 font-mono uppercase tracking-widest">{player.nationality || ""}</span>
-              <span className="text-[9px] text-white/30 font-mono">{player.age ? `${player.age} yrs` : ""}</span>
+              <span className="text-[9px] text-white/30 font-mono">{player.age ? `${player.age} ${ru ? "л." : "yrs"}` : ""}</span>
             </div>
             {player.market_value ? (
               <div className="flex items-center justify-between">
-                <span className="text-[9px] text-white/25 font-mono uppercase tracking-widest">Value</span>
+                <span className="text-[9px] text-white/25 font-mono uppercase tracking-widest">{ru ? "Цена" : "Value"}</span>
                 <span className="text-[10px] font-mono font-black" style={{ color: "#fbbf24" }}>{fmtValue(player.market_value)}</span>
               </div>
             ) : null}
@@ -353,11 +355,11 @@ export const PlayerCard = memo(function PlayerCard({
           <div className="flex flex-col gap-1 pt-1 border-t border-pink-100/60">
             <div className="flex items-center justify-between">
               <span className="text-[9px] text-pink-800/30 uppercase tracking-widest font-bold">{player.nationality || ""}</span>
-              <span className="text-[9px] text-pink-700/40 font-bold">{player.age ? `${player.age} yrs` : ""}</span>
+              <span className="text-[9px] text-pink-700/40 font-bold">{player.age ? `${player.age} ${ru ? "л." : "yrs"}` : ""}</span>
             </div>
             {player.market_value ? (
               <div className="flex items-center justify-between">
-                <span className="text-[9px] text-pink-800/30 uppercase tracking-widest font-bold">Value</span>
+                <span className="text-[9px] text-pink-800/30 uppercase tracking-widest font-bold">{ru ? "Цена" : "Value"}</span>
                 <span className="text-[10px] font-black" style={{ fontFamily: "'Fraunces',serif", color: "#d97706" }}>{fmtValue(player.market_value)}</span>
               </div>
             ) : null}
@@ -416,7 +418,7 @@ export const PlayerCard = memo(function PlayerCard({
           </div>
           {player.market_value ? (
             <div className="flex items-center justify-between">
-              <span className="text-[8px] font-mono text-purple-700/40 uppercase tracking-widest">Value</span>
+              <span className="text-[8px] font-mono text-purple-700/40 uppercase tracking-widest">{ru ? "Цена" : "Value"}</span>
               <span className="text-[9px] font-mono font-black" style={{ color: "#facc15" }}>{fmtValue(player.market_value)}</span>
             </div>
           ) : null}
@@ -554,13 +556,15 @@ export function ExpandableStats({ player, isGK, stats, cfg, br, theme }: {
 // ─── PLAYER MODAL ─────────────────────────────────────────────────────────────
 
 export function PlayerModal({
-  player, clubName, clubColor, theme, onClose, isClosing, seasonStats, locale = "en", onManageContract,
+  player, clubName, clubColor, theme, onClose, isClosing, seasonStats, locale: localeProp, onManageContract,
 }: {
   player: any; clubName: string; clubColor: string; theme: string; onClose: () => void; isClosing?: boolean;
   seasonStats?: { matches_played: number; goals: number; assists?: number; yellow_cards: number; red_cards: number; avg_rating: number; clean_sheets?: number } | null;
   locale?: "en" | "ru";
   onManageContract?: () => void;
 }) {
+  const storeLocale = useCareerStore(s => s.locale);
+  const locale = localeProp ?? storeLocale ?? "en";
   const router = useRouter();
   const modalClubName = player.club || clubName || "";
 
@@ -735,6 +739,7 @@ export function PlayerModal({
         </div>
 
         <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 2, background: cfg.accentLine, borderRadius: "inherit", zIndex: 6 }} />
+        <EliteOverlay ovr={ovr} theme={theme} />
 
         <button
           onClick={onClose}
@@ -781,12 +786,12 @@ export function PlayerModal({
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                 <FlagImage country={nationality} size={16} />
-                <span style={{ fontSize: 12, fontWeight: 700, color: cfg.metaColor }}>{nationality || "Unknown"}</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: cfg.metaColor }}>{nationality || (locale === "ru" ? "Неизвестно" : "Unknown")}</span>
               </div>
-              {player.age > 0 && <span style={{ fontSize: 12, color: cfg.metaColor }}>{player.age} yrs</span>}
-              {player.height > 0 && <span style={{ fontSize: 12, color: cfg.labelColor }}>{player.height} cm</span>}
-              {player.weight > 0 && <span style={{ fontSize: 12, color: cfg.labelColor }}>{player.weight} kg</span>}
-              {player.preferredFoot > 0 && <span style={{ fontSize: 12, color: cfg.labelColor }}>{player.preferredFoot === 1 ? "Right" : "Left"} foot</span>}
+              {player.age > 0 && <span style={{ fontSize: 12, color: cfg.metaColor }}>{player.age} {locale === "ru" ? "лет" : "yrs"}</span>}
+              {player.height > 0 && <span style={{ fontSize: 12, color: cfg.labelColor }}>{player.height} {locale === "ru" ? "см" : "cm"}</span>}
+              {player.weight > 0 && <span style={{ fontSize: 12, color: cfg.labelColor }}>{player.weight} {locale === "ru" ? "кг" : "kg"}</span>}
+              {player.preferredFoot > 0 && <span style={{ fontSize: 12, color: cfg.labelColor }}>{locale === "ru" ? (player.preferredFoot === 1 ? "Правая нога" : "Левая нога") : `${player.preferredFoot === 1 ? "Right" : "Left"} foot`}</span>}
               {player.skillMoves > 0 && <span style={{ fontSize: 12, color: cfg.labelColor }}>★ {player.skillMoves}</span>}
               {player.weakFootAbility > 0 && <span style={{ fontSize: 12, color: cfg.labelColor }}>WF {player.weakFootAbility}</span>}
               {player.market_value > 0 && <span style={{ fontSize: 13, fontWeight: 900, color: "#fbbf24" }}>{fmtValue(player.market_value)}</span>}
@@ -800,6 +805,16 @@ export function PlayerModal({
                 <span style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.4em", color: cfg.labelColor, marginTop: 2 }}>{label}</span>
               </div>
             ))}
+            {eliteTier(ovr) > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "8px 16px", borderRadius: br,
+                background: eliteTier(ovr) === 2 ? "linear-gradient(135deg,#fbbf2422,#f59e0b11)" : "rgba(148,163,184,0.1)",
+                border: `1px solid ${eliteTier(ovr) === 2 ? "#fbbf2466" : "rgba(148,163,184,0.3)"}`, boxShadow: eliteTier(ovr) === 2 ? "0 0 18px rgba(251,191,36,0.25)" : undefined }}>
+                <span style={{ fontSize: 20, lineHeight: 1 }}>{eliteTier(ovr) === 2 ? "👑" : "⭐"}</span>
+                <span style={{ fontSize: 9, fontWeight: 900, textTransform: "uppercase", letterSpacing: "0.3em", marginTop: 3, color: eliteTier(ovr) === 2 ? "#fbbf24" : cfg.labelColor }}>
+                  {eliteTier(ovr) === 2 ? (locale === "ru" ? "Элита" : "Elite") : (locale === "ru" ? "Звезда" : "Star")}
+                </span>
+              </div>
+            )}
             {onManageContract && (
               <button onClick={onManageContract}
                 style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 3, padding: "8px 18px", background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: br, cursor: "pointer", transition: "transform 0.15s" }}

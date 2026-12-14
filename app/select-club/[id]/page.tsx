@@ -1,6 +1,7 @@
 // app/select-club/[id]/page.tsx
 "use client";
 
+import { SkeletonGrid } from "@/components/PlayerArt";
 import { useEffect, useState, useRef, useCallback, memo, useMemo } from "react";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { useParams, useRouter } from "next/navigation";
@@ -243,12 +244,15 @@ export default function SelectClubPage() {
   // ─── CONDITIONAL RETURN — safe now, all hooks are above ──────────────────
   if (!club) {
     return (
-      <div className={`min-h-screen ${ui.bg} flex items-center justify-center`}>
-        <div className={`font-black text-4xl tracking-widest animate-pulse ${
-          theme === "maleficent" ? "text-fuchsia-500 font-mono"
-          : theme === "aurora"   ? "text-pink-400" : "text-white"
-        }`}>
-          {text.loading}
+      <div className={`min-h-screen ${ui.bg} p-4 sm:p-8`}>
+        <div className="max-w-6xl mx-auto">
+          <div className={`font-black text-xl sm:text-3xl tracking-widest animate-pulse mb-6 ${
+            theme === "maleficent" ? "text-fuchsia-500 font-mono"
+            : theme === "aurora"   ? "text-pink-400" : "text-white"
+          }`}>
+            {text.loading}
+          </div>
+          <SkeletonGrid theme={theme} count={10} />
         </div>
       </div>
     );

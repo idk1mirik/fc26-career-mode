@@ -296,9 +296,9 @@ const PlayerRow = memo(function PlayerRow({ p, ui, onOpen, isXI, onAddToLineup, 
       {/* Slot picker */}
       {showSlots && onAddToLineup && (
         <div className="px-4 pb-3 flex flex-wrap gap-1.5">
-          <span className={`text-[9px] uppercase tracking-widest self-center mr-1 ${ui.muted}`}>Empty slot:</span>
+          <span className={`text-[9px] uppercase tracking-widest self-center mr-1 ${ui.muted}`}>{locale === "ru" ? "Пустой слот:" : "Empty slot:"}</span>
           {(!emptySlots || emptySlots.length === 0) && (
-            <span className={`text-[10px] ${ui.muted}`}>No empty slots in current formation</span>
+            <span className={`text-[10px] ${ui.muted}`}>{locale === "ru" ? "Нет пустых слотов в текущей схеме" : "No empty slots in current formation"}</span>
           )}
           {emptySlots?.map(({ slot, label }) => (
             <button key={slot} onClick={() => { onAddToLineup({ player: p, slot }); setShowSlots(false); }}

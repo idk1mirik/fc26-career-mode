@@ -17,61 +17,11 @@ import { normalizeName } from "@/lib/normalize";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { loadLeagueClubStats, type ClubStat } from "@/lib/clubStats";
 import type { RoomCopy } from "@/lib/i18nRoom";
+import { UI, uiTheme, type UiTheme } from "@/constants/uiTokens";
 
-type PT = "classic" | "aurora" | "maleficent";
-const key = (t: string): PT => (t === "aurora" || t === "maleficent" ? t : "classic");
+type PT = UiTheme;
+const key = uiTheme;
 
-// ─── ОФОРМЛЕНИЕ ПО ТЕМАМ (те же приёмы, что на страницах одиночной игры) ─────────
-const UI = {
-  classic: {
-    panel: "bg-slate-950/70 border border-white/[0.06] rounded-[28px]",
-    eyebrow: "text-emerald-400 font-mono text-[10px] uppercase tracking-[0.5em] font-black",
-    hCls: "uppercase italic text-white font-black leading-none",
-    hStyle: { fontFamily: "'Bebas Neue',sans-serif" } as CSSProperties,
-    card: "bg-slate-950 border border-white/[0.06] rounded-[24px]",
-    cardHover: "hover:border-white/25 hover:-translate-y-0.5",
-    name: "uppercase italic font-black text-white",
-    sub: "text-white/30 uppercase tracking-[0.3em] text-[9px] font-bold font-mono",
-    chip: "bg-white/[0.04] border border-white/[0.08] text-slate-300 rounded-xl",
-    input: "bg-slate-950 border border-white/[0.08] text-white placeholder-slate-600 rounded-2xl font-mono",
-    ghost: "border border-white/10 bg-white/[0.04] text-white/60 hover:bg-white/[0.09] hover:text-white rounded-2xl font-mono text-xs uppercase tracking-widest",
-    ghostOn: "border border-emerald-400/50 bg-emerald-500/15 text-emerald-300 rounded-2xl font-mono text-xs uppercase tracking-widest",
-    logoR: 18, logoBg: "rgba(255,255,255,0.06)", logoBd: "1px solid rgba(255,255,255,0.10)",
-    muted: "text-white/35 font-mono", text: "text-white", accent: "#34d399", divider: "border-white/5",
-  },
-  aurora: {
-    panel: "bg-white/70 border-2 border-pink-100 rounded-[32px] shadow-[0_4px_20px_rgba(236,72,153,0.07)]",
-    eyebrow: "text-violet-500 text-[10px] uppercase tracking-[0.5em] font-black",
-    hCls: "font-black leading-none text-transparent bg-clip-text",
-    hStyle: { fontFamily: "'Fraunces',serif", backgroundImage: "linear-gradient(135deg,#a855f7,#ec4899)" } as CSSProperties,
-    card: "bg-white border-2 border-pink-100 rounded-[28px] shadow-[0_4px_16px_rgba(236,72,153,0.06)]",
-    cardHover: "hover:border-pink-300 hover:-translate-y-0.5",
-    name: "font-black text-pink-950",
-    sub: "text-pink-800/50 uppercase tracking-widest text-[9px] font-bold",
-    chip: "bg-pink-50 border border-pink-100 text-pink-800 rounded-xl",
-    input: "bg-white border-2 border-pink-100 text-pink-950 placeholder-pink-300 rounded-2xl",
-    ghost: "border-2 border-violet-200 bg-white/60 text-violet-600 hover:bg-violet-50 rounded-2xl text-sm font-bold",
-    ghostOn: "border-2 border-pink-300 bg-gradient-to-r from-pink-100 to-violet-100 text-violet-700 rounded-2xl text-sm font-bold",
-    logoR: 18, logoBg: "rgba(255,255,255,0.9)", logoBd: "2px solid rgba(236,72,153,0.12)",
-    muted: "text-pink-900/45", text: "text-pink-950", accent: "#a855f7", divider: "border-pink-100",
-  },
-  maleficent: {
-    panel: "bg-black/80 border border-purple-900/50 rounded-none",
-    eyebrow: "text-fuchsia-500/60 font-mono text-[10px] uppercase tracking-[0.5em] font-black",
-    hCls: "font-black leading-none text-transparent bg-clip-text uppercase tracking-wider",
-    hStyle: { fontFamily: "'Share Tech Mono',monospace", backgroundImage: "linear-gradient(180deg,#e879f9,#a855f7,#7c3aed)" } as CSSProperties,
-    card: "bg-black border border-purple-950/60 rounded-none",
-    cardHover: "hover:border-purple-600/60 hover:-translate-y-0.5",
-    name: "uppercase font-black text-fuchsia-400 font-mono tracking-wide",
-    sub: "text-purple-500/40 uppercase tracking-[0.3em] text-[9px] font-bold font-mono",
-    chip: "bg-purple-950/30 border border-purple-900/40 text-purple-300 rounded-none font-mono",
-    input: "bg-black/60 border border-purple-900/40 text-fuchsia-400 placeholder-purple-900 rounded-none font-mono",
-    ghost: "border border-purple-900/60 bg-black/60 text-purple-400 hover:border-fuchsia-500 hover:text-fuchsia-400 font-mono text-xs uppercase tracking-widest rounded-none",
-    ghostOn: "border border-fuchsia-500 bg-fuchsia-950/40 text-fuchsia-300 font-mono text-xs uppercase tracking-widest rounded-none",
-    logoR: 0, logoBg: "rgba(88,28,135,0.15)", logoBd: "1px solid rgba(168,85,247,0.20)",
-    muted: "text-purple-400/50 font-mono", text: "text-purple-100", accent: "#e879f9", divider: "border-purple-900/30",
-  },
-} as const;
 
 /** Шрифты и анимации пикера. Рендерится один раз на странице лобби. */
 export function PickerStyles() {
