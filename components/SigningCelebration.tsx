@@ -2,6 +2,7 @@
 // components/SigningCelebration.tsx — короткий праздник при подписании игрока: конфетти, карточка с лицом, надпись «Подписан!».
 // Оформление под тему. Закрывается сам (~2.6 с) или по клику.
 import { useEffect, useState } from "react";
+import { feedback } from "@/lib/feedback";
 import { FaceTile, artTheme } from "@/components/PlayerArt";
 import { getRatingColor, FlagImage } from "@/app/lib/playerComponents";
 
@@ -24,7 +25,7 @@ export default function SigningCelebration({ player, theme, locale, onDone }: {
     color: colors[i % colors.length], round: th !== "maleficent" && i % 3 !== 0,
     star: th === "aurora" && i % 4 === 0,
   })));
-  useEffect(() => { const id = setTimeout(onDone, 2600); return () => clearTimeout(id); }, [onDone]);
+  useEffect(() => { feedback.sign(); const id = setTimeout(onDone, 2600); return () => clearTimeout(id); }, [onDone]);
 
   const ovr = player.overall ?? 75;
   const ovrColor = getRatingColor(ovr, th);

@@ -2,6 +2,7 @@
 // components/LiveMatch.tsx — матч по минутам: первый тайм идёт на глазах (счёт, события), на перерыве
 // пользователь меняет тактику и делает замены, затем второй тайм — и результат записывается как обычный матч.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { feedback } from "@/lib/feedback";
 import { X, Pause, Play, FastForward } from "lucide-react";
 import { getClubLogo } from "@/data/clublogos";
 import { getPlayerPhoto } from "@/lib/images";
@@ -76,6 +77,18 @@ export function LiveMatch({ seasonId, userClub, kind, competitionId, lineup, tac
   const score = useMemo(() => ({
     home: shown.filter(e => e.type === "goal" && e.team === "home").length, away: shown.filter(e => e.type === "goal" && e.team === "away").length,
   }), [shown]);
+  // Вспышка при голе: надпись на табло и короткий звук
+  const goalTotal = score.home + score.away;
+  const prevGoals = useRef(0);
+  const [flash, setFlash] = useState<{ name: string; team: string } | null>(null);
+  useEffect(() => {
+    if (goalTotal > prevGoals.current && phase !== "ft" && phase !== "loading") {
+      const g = [...shown].reverse().find(e => e.type === "goal");
+      if (g) { setFlash({ name: g.player, team: g.team }); feedback.goal(); }
+    }
+    prevGoals.current = goalTotal;
+  }, [goalTotal]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!flash) return; const id = setTimeout(() => setFlash(null), 2400); return () => clearTimeout(id); }, [flash]);
   const skip = () => { setPaused(false); setMinute(phase === "h1" ? 45 : 90); };
 
   // кто на поле и на скамейке в текущую минуту (с учётом красных, травм и замен по ходу матча)
@@ -133,6 +146,14 @@ export function LiveMatch({ seasonId, userClub, kind, competitionId, lineup, tac
         {/* Табло */}
         <div className="relative px-5 sm:px-8 pt-4 pb-5 shrink-0">
           <div className="absolute inset-0 pointer-events-none" style={{ background: `radial-gradient(80% 140% at 50% 0%, ${accent}26, transparent 70%)` }} />
+          {flash && (
+            <div className="absolute inset-x-0 top-1 z-20 flex justify-center pointer-events-none" style={{ animation: "signText .5s cubic-bezier(.16,1,.3,1) both" }}>
+              <div className={`px-5 py-1.5 text-sm sm:text-base font-black ${isM ? "font-mono uppercase tracking-widest rounded-none" : "rounded-full"}`}
+                style={{ background: flash.team === mine ? accent : "rgba(0,0,0,0.75)", color: flash.team === mine ? (isA ? "#fff" : "#000") : "#fff", boxShadow: `0 0 30px ${accent}88` }}>
+                ⚽ {c.goal}! {flash.name}
+              </div>
+            </div>
+          )}
           <div className="relative flex items-center justify-between mb-3">
             <div className={`text-[10px] font-black ${t.eyebrow}`} style={{ color: accent }}>{c.title}{a ? ` · ${a.competitionName}${a.roundName ? ` · ${a.roundName}` : ""}` : ""}</div>
             {(phase === "ft" || phase === "error" || phase === "ht") && <button onClick={onClose} aria-label={c.close} className={`w-8 h-8 flex items-center justify-center ${t.btnGhost}`}><X size={15} /></button>}

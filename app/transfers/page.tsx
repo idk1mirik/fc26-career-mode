@@ -16,6 +16,7 @@ import { useClubColor } from "@/app/hooks/useClubColor";
 import { getRatingColor, FlagImage, PlayerModal } from "@/app/lib/playerComponents";
 import { PlayerBackdrop, FaceTile, EliteOverlay, SkeletonGrid } from "@/components/PlayerArt";
 import SigningCelebration from "@/components/SigningCelebration";
+import ThemedToast from "@/components/ThemedToast";
 import { getLeagueTheme } from "@/constants/themes";
 import { TrendingUp, TrendingDown, Lock, Search, Wallet, Tag, X as XIcon } from "lucide-react";
 import { getThemeCopy } from "@/lib/i18n";
@@ -1033,13 +1034,7 @@ export default function TransfersPage() {
             </div>
           );
         })()}
-        {toast && (
-          <div className={`fixed bottom-6 right-6 z-50 px-5 py-3 rounded-2xl text-sm font-black shadow-2xl ${
-            toast.kind === "ok" ? "bg-emerald-500 text-black" : "bg-red-500 text-white"
-          }`}>
-            {toast.text}
-          </div>
-        )}
+        {toast && <ThemedToast text={toast.text} kind={toast.kind} theme={theme} onClose={() => setToast(null)} />}
       </div>
     </DashboardLayout>
   );

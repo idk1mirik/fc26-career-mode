@@ -95,13 +95,17 @@ export function Tabs<T extends string>({ theme, value, onChange, items }: {
   );
 }
 
-/** Пустое состояние с иконкой. */
+/** Пустое состояние с иконкой: у каждой темы свой «язык» рамки и значка. */
 export function EmptyState({ theme, icon, children }: { theme: string; icon?: string; children: ReactNode }) {
-  const t = pageTheme(theme); const isM = theme === "maleficent";
+  const t = pageTheme(theme); const isM = theme === "maleficent", isA = theme === "aurora";
   return (
-    <div className={`py-14 text-center text-sm ${t.card} ${t.muted}`}>
-      {icon && <div className="text-3xl mb-2 opacity-70" style={isM ? { color: t.accent } : undefined}>{icon}</div>}
-      {children}
+    <div className={`py-12 px-6 text-center text-sm ${t.card} ${t.muted}`}
+      style={{ borderStyle: "dashed", borderWidth: isA ? 2 : 1 }}>
+      {icon && (
+        <div className="mx-auto mb-3 w-14 h-14 flex items-center justify-center text-2xl"
+          style={{ border: `1px ${isM ? "solid" : "dashed"} ${t.accent}55`, borderRadius: isM ? 0 : 999, background: `${t.accent}10`, color: isM ? t.accent : undefined }}>{icon}</div>
+      )}
+      {isM ? <span className="font-mono uppercase tracking-widest text-xs">{children}</span> : children}
     </div>
   );
 }

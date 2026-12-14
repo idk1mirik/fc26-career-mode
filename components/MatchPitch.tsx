@@ -12,6 +12,7 @@
 // равномерным шагом.
 "use client";
 import { getPlayerPhoto } from "@/lib/images";
+import { eliteRing, eliteTier } from "@/components/PlayerArt";
 import { classifyPosition, sideOfPosition, pickFormationName, lineXCoords, PitchGroup } from "@/lib/formations";
 
 function groupOf(position: string): PitchGroup {
@@ -121,7 +122,7 @@ export function MatchPitch({
           className="absolute flex flex-col items-center gap-0.5 transition-transform hover:scale-110 hover:z-30 animate-fade-in-up"
           style={{ left: `${x}%`, top: `${y}%`, transform: "translate(-50%,-50%)", animationDelay: `${i * 25}ms`, zIndex: 10 }}>
           <div className="relative">
-            <img src={getPlayerPhoto(p.name)} alt="" className="w-7 h-7 sm:w-9 sm:h-9 object-contain rounded-full bg-black/30 ring-2 ring-black/40"
+            <img src={getPlayerPhoto(p.name)} alt="" className="w-8 h-8 sm:w-10 sm:h-10 object-contain rounded-full bg-black/30 ring-2 ring-black/40 border-2 border-transparent" style={eliteRing(eliteTier(Math.round((p.rating ?? 0) * 10)), "classic")}
               onError={e => (e.currentTarget.style.display = "none")} />
           </div>
           <span className="text-[8px] sm:text-[9px] font-black px-1 py-0.5 rounded shadow leading-none" style={{ background: getRatingColor(p.rating), color: "#000" }}>

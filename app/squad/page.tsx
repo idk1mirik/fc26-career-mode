@@ -2,6 +2,7 @@
 import { useEffect, useState, useMemo, useCallback, memo } from "react";
 import { useRouter } from "next/navigation";
 import { useCareerStore } from "@/app/store/careerStore";
+import { eliteRing, eliteTier } from "@/components/PlayerArt";
 import { useThemeStore } from "@/app/store/themeStore";
 import { getPlayerPhoto, getClubLogo } from "@/lib/images";
 import { getLeagueTheme } from "@/constants/themes";
@@ -148,7 +149,7 @@ const PitchSlot = memo(function PitchSlot({ slot, player, x, y, glowColor, onSlo
         {/* Circle */}
         <div className="relative">
           <div className="w-16 h-16 rounded-full overflow-hidden border-2 transition-all shadow-lg active:scale-95"
-            style={{ borderColor: player ? glowColor : "rgba(255,255,255,0.25)", background: player ? `${glowColor}30` : "rgba(0,0,0,0.5)" }}
+            style={{ borderColor: player ? glowColor : "rgba(255,255,255,0.25)", background: player ? `${glowColor}30` : "rgba(0,0,0,0.5)", ...(player ? eliteRing(eliteTier(player.overall ?? 0), theme ?? "classic") : {}) }}
             onClick={() => {
               if (player) { onSlotClick(slot, player); }
               else if (isCustom && onPickPosition && !customPos) { onPickPosition(slot); }

@@ -708,6 +708,7 @@ export function PlayerModal({
   return (
     <div
       className="fixed inset-0 z-[999] flex items-center justify-center p-4"
+      role="dialog" aria-modal="true" aria-label={player.name}
       style={{ background: cfg.overlay, backdropFilter: "blur(6px)", animation: isClosing ? "modalOverlayOut 0.25s ease both" : "modalOverlayIn 0.25s ease both" }}
       onClick={onClose}
     >
@@ -743,6 +744,7 @@ export function PlayerModal({
 
         <button
           onClick={onClose}
+          aria-label={locale === "ru" ? "Закрыть" : "Close"}
           style={{
             position: "absolute", top: 16, right: 16, zIndex: 20,
             width: 32, height: 32, borderRadius: "50%",

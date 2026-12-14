@@ -8,10 +8,11 @@
 //     оценка-бейдж, значки голов/ассистов/карточек/замены, ниже — скамейка запасных;
 //   • «Статистика» — полосы «хозяева — гости» (владение, xG, удары, …) в стиле SofaScore.
 // Оформление и тексты — под три темы игры.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
 import { getClubLogo } from "@/data/clublogos";
 import { getPlayerPhoto } from "@/lib/images";
+import { FaceTile, EliteOverlay } from "@/components/PlayerArt";
 import { pageTheme } from "@/lib/pageTheme";
 import { getMatchCopy } from "@/lib/i18nMatch";
 import { icons } from "@/lib/themeFlavor";
@@ -39,6 +40,7 @@ function Photo({ name, size, ring, fallback }: { name: string; size: number; rin
 }
 
 export function MatchReportModal({ fix, theme, onClose, locale = "en" }: { fix: any; ui?: any; theme: string; onClose: () => void; copy?: any; locale?: string }) {
+  useEffect(() => { const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", h); return () => window.removeEventListener("keydown", h); }, [onClose]);
   const t = pageTheme(theme); const m = getMatchCopy(locale, theme); const ic = icons(theme);
   const isM = theme === "maleficent", isA = theme === "aurora";
   const accent = isA ? "#a855f7" : isM ? "#e879f9" : t.accent;
@@ -215,8 +217,9 @@ export function MatchReportModal({ fix, theme, onClose, locale = "en" }: { fix: 
           {tab === "details" && (
             <div>
               {potm && (
-                <div onClick={() => setPicked({ p: potm.player, side: potm.side })} className={`flex items-center gap-3 p-3 mb-5 cursor-pointer transition-transform hover:scale-[1.01] ${t.cardAlt}`} style={{ boxShadow: `0 0 0 1px ${ratingColor(potm.player.rating)}55` }}>
-                  <Photo name={potm.player.name} size={48} ring={ratingColor(potm.player.rating)} fallback={potm.player.position ?? "?"} />
+                <div onClick={() => setPicked({ p: potm.player, side: potm.side })} className={`relative overflow-hidden flex items-center gap-3 p-3 mb-5 cursor-pointer transition-transform hover:scale-[1.01] ${t.cardAlt}`} style={{ boxShadow: `0 0 0 1px ${ratingColor(potm.player.rating)}55` }}>
+                  <EliteOverlay ovr={Math.round(potm.player.rating * 10)} theme={theme} />
+                  <FaceTile player={{ name: potm.player.name, overall: Number(potm.player.rating.toFixed(1)), position: potm.player.position, club: clubOf(potm.side) }} theme={theme} clubColor={accent} ovrColor={ratingColor(potm.player.rating)} width={64} />
                   <div className="min-w-0 flex-1">
                     <div className={`text-[9px] font-black ${t.eyebrow} ${t.muted}`}>{ic.awards} {m.potm}</div>
                     <div className="text-sm font-black truncate">{potm.player.name}</div>

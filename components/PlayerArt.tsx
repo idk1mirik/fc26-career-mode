@@ -212,3 +212,11 @@ export function SkeletonGrid({ theme, count = 10, height }: { theme: string; cou
     </div>
   );
 }
+
+/** Рамка аватара на поле/в списке для звёзд (86+) и элиты (90+). Пустой объект для обычных игроков. */
+export function eliteRing(tier: 0 | 1 | 2, theme: string): CSSProperties {
+  if (!tier) return {};
+  const th = artTheme(theme);
+  const c = th === "classic" ? "#fbbf24" : th === "aurora" ? "#c084fc" : "#e879f9";
+  return { borderColor: c, boxShadow: `0 0 ${tier === 2 ? 16 : 8}px ${c}${tier === 2 ? "cc" : "77"}` };
+}
