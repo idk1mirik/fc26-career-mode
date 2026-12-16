@@ -7,6 +7,8 @@ import { pageTheme } from "@/lib/pageTheme";
 import { getClubLogo } from "@/data/clublogos";
 import { getFx } from "@/lib/i18nFx";
 import { PageHeader, Stars } from "@/components/ThemeBits";
+import { PlayerBackdrop, FaceTile } from "@/components/PlayerArt";
+import { getRatingColor } from "@/app/lib/playerComponents";
 
 // Сравнение двух игроков: поиск по имени, характеристики рядом.
 const FIELD_STATS: [string, string, string][] = [
@@ -31,6 +33,14 @@ function Picker({ idx, player, onPick, seasonId, t, fx, theme }: { idx: number; 
   return (
     <div className={`p-4 relative ${t.card} ${t.shadow}`}>
       <div className={`text-[10px] mb-2 ${t.eyebrow} ${t.muted}`}>{fx.cmpPlayer(idx)}</div>
+      {player && (
+        <div className="relative h-[130px] mb-3 overflow-hidden" style={{ borderRadius: theme === "maleficent" ? 0 : 20, border: `1px solid ${t.accent}33` }}>
+          <PlayerBackdrop name={player.name} theme={theme} clubColor={t.accent} variant="card" fadeColor="transparent" />
+          <div className="absolute left-2.5 bottom-2 z-10">
+            <FaceTile player={player} theme={theme} clubColor={t.accent} ovrColor={getRatingColor(player.overall ?? 75, theme)} width={76} />
+          </div>
+        </div>
+      )}
       {player && (
         <div className="flex items-center gap-3 mb-3 min-w-0">
           <img src={getClubLogo(player.team)} alt="" className="w-8 h-8 object-contain shrink-0" onError={e => (e.currentTarget.style.display = "none")} />

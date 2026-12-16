@@ -1,6 +1,7 @@
 "use client";
 // components/room/RoomTourBar.tsx — панель общего хода на игровом экране комнаты:
 // кто готов, таймер, кнопка «Готов». Состав и тактика сохраняются на сервере в момент нажатия.
+import RoomSeasonSummary from "./RoomSeasonSummary";
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -61,6 +62,7 @@ export default function RoomTourBar({ tour, roomCode, locale, theme, canReady, o
         )}
         <Link href={`/multiplayer/${roomCode}?stay=1`} className={th.btnGhost}>{t.tour.lobby}</Link>
       </div>
+      {finished && st.room.seasonId && <RoomSeasonSummary seasonId={st.room.seasonId} members={members} theme={theme} t={t} />}
       {!finished && needed.length > 0 && (
         <div className="mt-3 h-1.5 overflow-hidden" style={{ background: `${th.hex}22`, borderRadius: th.pill === "rounded-none" ? 0 : 999 }}>
           <div className="h-full transition-all duration-500" style={{ width: `${Math.round((readyCount / needed.length) * 100)}%`, background: th.hex, boxShadow: `0 0 10px ${th.hex}` }} />

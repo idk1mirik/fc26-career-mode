@@ -928,13 +928,17 @@ export default function DashboardPage() {
           const zc = typeof userPos === "number" ? getZoneColor(userPos - 1, selectedLeague?.name || selectedClub?.league || "", leagueTotal) : null;
           const zoneLabel = zc === "#22c55e" ? dd.zoneCL : zc === "#3b82f6" ? dd.zoneEL : zc === "#ef4444" ? dd.zoneRel : dd.zoneMid;
           const totalMd = Math.max(1, ((selectedLeague?.clubs?.length ?? 20) - 1) * 2);
+          // главная звезда клуба — игрок с наивысшим рейтингом среди основы и состава
+          const starPool: any[] = [...Object.values(lineup || {}), ...(conditionPlayers || [])].filter(Boolean);
+          const starRaw = starPool.reduce((b: any, pl: any) => (!b || (pl.overall ?? pl.ovr ?? 0) > (b.overall ?? b.ovr ?? 0) ? pl : b), null);
+          const star = starRaw && starRaw.name ? { name: starRaw.name as string, overall: (starRaw.overall ?? starRaw.ovr ?? 0) as number, position: starRaw.position as string | undefined } : null;
           return (
             <>
               <SafeBoundary name="ClubHero"><ClubHero theme={theme} locale={locale as "en" | "ru"} glowColor={glowColor}
                 clubName={selectedClub?.name ?? ""} leagueName={selectedLeague?.name || selectedClub?.league || ""} seasonText={seasonLabel(seasonNum)}
                 position={typeof userPos === "number" ? userPos : null} totalClubs={leagueTotal} zoneColor={zc} zoneLabel={zoneLabel}
                 points={userRow?.points ?? 0} goalDiff={(userRow?.gf ?? 0) - (userRow?.ga ?? 0)} budget={userRow?.budget ?? null}
-                matchday={matchday} totalMatchdays={totalMd} form={recentForm} /></SafeBoundary>
+                matchday={matchday} totalMatchdays={totalMd} form={recentForm} star={star} /></SafeBoundary>
               <SafeBoundary name="QuickActions"><QuickActions theme={theme} locale={locale as "en" | "ru"} lineupOk={lineupValid} lineupConfirmed={lineupConfirmed} tacticConfirmed={tacticConfirmed}
                 tacticName={tactic || "—"} windowOpen={isTransferWindowOpenForDate(getLeagueMatchdayDate(matchday))}
                 expiring={clubContracts.filter((c: any) => c.years_left <= 1).length}

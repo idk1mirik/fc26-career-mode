@@ -6,6 +6,7 @@ import { getFx } from "@/lib/i18nFx";
 import { icons } from "@/lib/themeFlavor";
 import { Stars, SectionTitle } from "@/components/ThemeBits";
 import { getClubLogo } from "@/data/clublogos";
+import { BigPhoto } from "@/components/PlayerArt";
 
 // Средняя оценка игрока (1–10) → звёзды 0–5
 const ratingToStars = (r: number) => Math.max(0, Math.min(5, (r - 5) * 1.25));
@@ -52,10 +53,16 @@ export function AwardsBlock({ seasonId, userClub, theme, locale }: { seasonId: s
         {items.map((i, idx) => {
           const mine = i.a.club_id === userClub;
           return (
-            <div key={i.label} className={`flex items-center gap-2.5 p-2.5 min-w-0 ${t.cardAlt} ${idx === 0 ? "sm:col-span-2" : ""}`}
+            <div key={i.label} className={`relative overflow-hidden flex items-center gap-2.5 p-2.5 min-w-0 ${t.cardAlt} ${idx === 0 ? "sm:col-span-2" : ""}`}
               style={mine ? { boxShadow: `0 0 0 1px ${t.accent}, 0 0 16px ${t.accent}33` } : idx === 0 ? { boxShadow: `0 0 0 1px ${t.gold}66` } : undefined}>
-              <span className="text-xl shrink-0" style={isM ? { color: t.accent, textShadow: `0 0 10px ${t.accent}88` } : undefined}>{i.icon}</span>
-              <div className="min-w-0 flex-1">
+              {idx === 0 && (
+                <div className="absolute right-0 top-0 bottom-0 w-[42%] pointer-events-none opacity-60 sm:opacity-100"
+                  style={{ WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 45%)", maskImage: "linear-gradient(to right, transparent 0%, #000 45%)" }}>
+                  <BigPhoto name={i.a.player_name} objectPosition="100% 100%" />
+                </div>
+              )}
+              <span className="relative z-10 text-xl shrink-0" style={isM ? { color: t.accent, textShadow: `0 0 10px ${t.accent}88` } : undefined}>{i.icon}</span>
+              <div className="relative z-10 min-w-0 flex-1">
                 <div className={`text-[9px] ${t.eyebrow} ${t.muted}`}>{i.label}</div>
                 <div className="text-[13px] font-black truncate">{i.a.player_name}</div>
                 <div className={`text-[10px] flex items-center gap-1 ${t.muted}`}>
@@ -63,7 +70,7 @@ export function AwardsBlock({ seasonId, userClub, theme, locale }: { seasonId: s
                   <span className="truncate">{i.a.club_id}</span>
                 </div>
               </div>
-              <div className="shrink-0 text-right">
+              <div className="relative z-10 shrink-0 text-right">
                 {i.value.kind === "rating" ? (
                   <>
                     <Stars value={ratingToStars(Number(i.value.v))} theme={theme} size={11} />

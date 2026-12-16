@@ -1,4 +1,5 @@
 "use client";
+import { localizeApiError } from "@/lib/apiErrors";
 import { useEffect, useState, useCallback, useMemo, useRef, memo } from "react";
 import { ThemedSelect } from "@/components/ThemedSelect";
 import { pageTheme } from "@/lib/pageTheme";
@@ -429,7 +430,7 @@ export default function TransfersPage() {
         body: JSON.stringify({ seasonId, ownerClubId: userClub, playerId: p.id }),
       });
       const data = await res.json();
-      if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Не удалось отдать в аренду" : "Loan failed"), "err"); }
+      if (!res.ok) { showToast(localizeApiError(data.error) ?? (locale === "ru" ? "Не удалось отдать в аренду" : "Loan failed"), "err"); }
       else { showToast(`${locale === "ru" ? "Отдали в аренду в" : "Loaned out to"} ${data.toClub} (+${fmtMoney(data.loanFee)})`, "ok"); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Не удалось отдать в аренду" : "Loan failed", "err"); }
     setBusyId(null);
@@ -444,7 +445,7 @@ export default function TransfersPage() {
         body: JSON.stringify({ seasonId, borrowerClubId: userClub, playerId: p.id }),
       });
       const data = await res.json();
-      if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Не удалось взять в аренду" : "Loan failed"), "err"); }
+      if (!res.ok) { showToast(localizeApiError(data.error) ?? (locale === "ru" ? "Не удалось взять в аренду" : "Loan failed"), "err"); }
       else { showToast(`${locale === "ru" ? "Взяли в аренду у" : "Loaned in from"} ${data.fromClub} (−${fmtMoney(data.loanFee)})`, "ok"); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Не удалось взять в аренду" : "Loan failed", "err"); }
     setBusyId(null);
@@ -459,7 +460,7 @@ export default function TransfersPage() {
         body: JSON.stringify({ seasonId, ownerClubId: userClub, playerId: p.id }),
       });
       const data = await res.json();
-      if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Не удалось отозвать" : "Recall failed"), "err"); }
+      if (!res.ok) { showToast(localizeApiError(data.error) ?? (locale === "ru" ? "Не удалось отозвать" : "Recall failed"), "err"); }
       else { showToast(`${locale === "ru" ? "Отозвали" : "Recalled"} ${data.playerName}`, "ok"); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Не удалось отозвать" : "Recall failed", "err"); }
     setBusyId(null);
@@ -474,7 +475,7 @@ export default function TransfersPage() {
         body: JSON.stringify({ seasonId, userClubId: userClub, playerId: c.player_id }),
       });
       const data = await res.json();
-      if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Не удалось выкупить" : "Buyback failed"), "err"); }
+      if (!res.ok) { showToast(localizeApiError(data.error) ?? (locale === "ru" ? "Не удалось выкупить" : "Buyback failed"), "err"); }
       else { showToast(`${locale === "ru" ? "Выкупили" : "Bought back"} ${data.playerName} — ${fmtMoney(data.price)}`, "ok"); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Не удалось выкупить" : "Buyback failed", "err"); }
     setBusyId(null);
@@ -491,7 +492,7 @@ export default function TransfersPage() {
       });
       const data = await res.json();
       if (res.ok && data.pendingOffer) { showToast(locale === "ru" ? `Предложение отправлено менеджеру ${data.ownerClub}. Он решит, продавать ли ${p.name}.` : `Offer sent to ${data.ownerClub}'s manager. They decide whether to sell ${p.name}.`, "ok"); setSigningPlayer(null); await loadAll(); }
-      else if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Трансфер не удался" : "Transfer failed"), "err"); }
+      else if (!res.ok) { showToast(localizeApiError(data.error) ?? (locale === "ru" ? "Трансфер не удался" : "Transfer failed"), "err"); }
       else { showToast(locale === "ru" ? `${p.name} подписан за ${fmtMoney(data.totalCost ?? data.fee)}` : `Signed ${p.name} for ${fmtMoney(data.totalCost ?? data.fee)}`, "ok"); setSigningPlayer(null); setCelebrate(p); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Трансфер не удался" : "Transfer failed", "err"); }
     setBusyId(null);
@@ -537,7 +538,7 @@ export default function TransfersPage() {
         body: JSON.stringify({ seasonId, sellerClubId: userClub, playerId: p.id, withBuyback }),
       });
       const data = await res.json();
-      if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Не удалось продать" : "Sale failed"), "err"); }
+      if (!res.ok) { showToast(localizeApiError(data.error) ?? (locale === "ru" ? "Не удалось продать" : "Sale failed"), "err"); }
       else {
         const buybackNote = withBuyback ? (locale === "ru" ? ` — выкуп за ${fmtMoney(data.buybackPrice)}` : ` — buyback for ${fmtMoney(data.buybackPrice)}`) : "";
         showToast(locale === "ru" ? `${p.name} продан быстро за ${fmtMoney(data.fee)} (−${data.discountApplied}%)${buybackNote}` : `Quick-sold ${p.name} for ${fmtMoney(data.fee)} (-${data.discountApplied}%)${buybackNote}`, "ok");
@@ -558,7 +559,7 @@ export default function TransfersPage() {
         body: JSON.stringify({ seasonId, sellerClubId: userClub, playerId: p.id, askingPrice: price }),
       });
       const data = await res.json();
-      if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Не удалось выставить на продажу" : "Listing failed"), "err"); }
+      if (!res.ok) { showToast(localizeApiError(data.error) ?? (locale === "ru" ? "Не удалось выставить на продажу" : "Listing failed"), "err"); }
       else { showToast(`${p.name} listed for ${fmtMoney(price)}`, "ok"); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Не удалось выставить на продажу" : "Listing failed", "err"); }
     setBusyId(null);
@@ -573,7 +574,7 @@ export default function TransfersPage() {
         body: JSON.stringify({ seasonId, listingId: listing.id, clubId: userClub }),
       });
       const data = await res.json();
-      if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Не удалось отменить" : "Failed to cancel"), "err"); }
+      if (!res.ok) { showToast(localizeApiError(data.error) ?? (locale === "ru" ? "Не удалось отменить" : "Failed to cancel"), "err"); }
       else { showToast(locale === "ru" ? "Лот снят с рынка" : "Listing pulled from the market", "ok"); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Не удалось отменить" : "Failed to cancel", "err"); }
     setBusyId(null);
@@ -588,7 +589,7 @@ export default function TransfersPage() {
         body: JSON.stringify({ seasonId, buyerClubId: userClub, listingId: listing.id }),
       });
       const data = await res.json();
-      if (!res.ok) { showToast(data.error ?? (locale === "ru" ? "Не удалось купить" : "Purchase failed"), "err"); }
+      if (!res.ok) { showToast(localizeApiError(data.error) ?? (locale === "ru" ? "Не удалось купить" : "Purchase failed"), "err"); }
       else { showToast(`Signed ${data.playerName} for ${fmtMoney(data.fee)}`, "ok"); await loadAll(); }
     } catch (e) { showToast(locale === "ru" ? "Не удалось купить" : "Purchase failed", "err"); }
     setBusyId(null);
@@ -734,6 +735,14 @@ export default function TransfersPage() {
                   className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all relative ${showFilters || marketFiltersActive ? ui.tabActive : ui.tabIdle}`}>
                   {locale === "ru" ? "Фильтры" : "Filters"}
                   {marketFiltersActive && <span className="ml-1.5 inline-block w-1.5 h-1.5 rounded-full align-middle" style={{ background: "#22c55e" }} />}
+                </button>
+              )}
+              {tab === "market" && (
+                <button onClick={() => setMarketFilters(f => ({ ...f, minOverall: f.minOverall === "86" ? "" : "86" }))}
+                  aria-pressed={marketFilters.minOverall === "86"}
+                  title={locale === "ru" ? "Только звёзды и элита: рейтинг 86 и выше" : "Stars and elite only: rating 86+"}
+                  className={`px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all ${marketFilters.minOverall === "86" ? ui.tabActive : ui.tabIdle}`}>
+                  ⭐ {locale === "ru" ? "Звёзды 86+" : "Stars 86+"}
                 </button>
               )}
             </div>

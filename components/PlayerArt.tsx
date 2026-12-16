@@ -9,6 +9,7 @@
 import { memo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { getPlayerPhoto, getPlayerFullPhoto, getClubLogo } from "@/lib/images";
+import { eliteTier } from "@/lib/elite";
 
 export type PlayerLike = { name: string; overall?: number; ovr?: number; position?: string; club?: string; team?: string; [k: string]: unknown };
 export type ArtTheme = "classic" | "aurora" | "maleficent";
@@ -166,8 +167,7 @@ export const FaceTile = memo(function FaceTile({ player, theme, clubColor, ovrCo
 });
 
 // ─── РЕДКИЕ ИГРОКИ ──────────────────────────────────────────────────────────────
-/** 0 — обычный, 1 — звезда (86–89), 2 — элита (90+). */
-export const eliteTier = (ovr: number): 0 | 1 | 2 => (ovr >= 90 ? 2 : ovr >= 86 ? 1 : 0);
+export { eliteTier };
 
 /** Рамка и блик поверх карточки. Родитель должен быть relative (и обычно overflow-hidden). */
 export function EliteOverlay({ ovr, theme }: { ovr: number; theme: string }) {

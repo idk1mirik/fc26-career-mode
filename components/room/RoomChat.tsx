@@ -6,6 +6,9 @@ import { getRoom, roomError } from "@/lib/i18nRoom";
 import { getRoomTheme } from "./roomTheme";
 import type { Locale } from "@/lib/i18n";
 
+const QUICK = ["👍", "🔥", "😂", "😮", "👏", "GG"];
+const isReaction = (body: string) => QUICK.includes(body.trim());
+
 export interface ChatMsg { id: number; kind: "user" | "system"; nick: string | null; body: string; created_at: string }
 
 export default function RoomChat({ messages, myNick, locale, theme, onSend }: {
@@ -60,12 +63,21 @@ export default function RoomChat({ messages, myNick, locale, theme, onSend }: {
         ) : (
           <div key={m.id} className={`flex flex-col ${m.nick === myNick ? "items-end" : "items-start"}`}>
             <span className={`${th.muted} text-[10px] mb-0.5`}>{m.nick}</span>
-            <span className={`${m.nick === myNick ? th.bubbleMe : th.bubbleOther} px-3.5 py-2 ${th.bubbleShape} text-sm max-w-[85%] break-words shadow-sm`}>{m.body}</span>
+            {isReaction(m.body)
+              ? <span className={`${m.body.trim() === "GG" ? "text-lg font-black " + th.code : "text-3xl"} leading-none py-1`} style={{ animation: "pkPop .4s cubic-bezier(.16,1,.3,1) both" }}>{m.body}</span>
+              : <span className={`${m.nick === myNick ? th.bubbleMe : th.bubbleOther} px-3.5 py-2 ${th.bubbleShape} text-sm max-w-[85%] break-words shadow-sm`}>{m.body}</span>}
           </div>
         ))}
       </div>
       {err && <p className="text-red-400 text-xs mt-2">{err}</p>}
-      <div className="flex gap-2 mt-3">
+      <div className="flex gap-1.5 mt-3 overflow-x-auto" role="group" aria-label={locale === "ru" ? "Быстрые реакции" : "Quick reactions"}>
+        {QUICK.map(q => (
+          <button key={q} type="button" disabled={busy}
+            onClick={async () => { setBusy(true); setErr(""); try { await onSend(q); } catch (e: any) { setErr(roomError(locale, e?.code ?? "server_error")); } finally { setBusy(false); } }}
+            className={`shrink-0 px-3 py-1.5 text-base transition-transform hover:scale-110 active:scale-95 disabled:opacity-50 ${th.row}`}>{q}</button>
+        ))}
+      </div>
+      <div className="flex gap-2 mt-2">
         <input
           value={text} maxLength={CHAT_MAX} placeholder={t.chatPlaceholder}
           onChange={e => setText(e.target.value)}

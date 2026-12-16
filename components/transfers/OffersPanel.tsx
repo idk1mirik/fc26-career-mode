@@ -3,6 +3,7 @@
 // реальные слухи (кто и почему следит), торг, аукцион и разговор с игроком.
 // Поток: клуб делает предложение МНЕ → я принимаю цену / торгуюсь / отклоняю →
 // после согласования цены решает сам игрок (настроение, зарплата, уровень клуба, игровое время).
+import { localizeApiError } from "@/lib/apiErrors";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { pageTheme } from "@/lib/pageTheme";
 import { getTr, type TrCopy } from "@/lib/i18nTransfers";
@@ -81,7 +82,7 @@ export function OffersPanel({ seasonId, clubId, theme, locale, data, loading, re
     setBusy(offer.id);
     const r = await post("/api/transfers/offers/respond", { offerId: offer.id, action, fee });
     setBusy(null); setCounterFor(null);
-    if (r.status >= 400) { setNote(n => ({ ...n, [offer.id]: r.body.error ?? c.failedMsg })); reload(); return; }
+    if (r.status >= 400) { setNote(n => ({ ...n, [offer.id]: localizeApiError(r.body.error, locale) ?? c.failedMsg })); reload(); return; }
     if (action === "reject") onTransferDone(c.rejectedMsg, "ok");
     else if (action === "agree") setNote(n => ({ ...n, [offer.id]: c.agreedHint }));
     else if (r.body.result === "withdrawn") onTransferDone(c.counterWithdrawn, "err");

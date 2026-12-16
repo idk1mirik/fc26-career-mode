@@ -7,6 +7,7 @@
 // (раньше показывался только последний раунд), рыночная подсказка по
 // зарплате, встроенная короткая подсказка "как это работает".
 "use client";
+import { localizeApiError } from "@/lib/apiErrors";
 import { useState, useEffect, useCallback } from "react";
 import { getContractsCopy } from "@/lib/i18nContracts";
 import { Stars } from "@/components/ThemeBits";
@@ -206,7 +207,7 @@ export function ContractPanel({
       const data = await res.json();
       if (!res.ok) {
         if (data?.code === "OFFER_CHANGED") throw new Error(t.termsChanged);
-        throw new Error(data.error ?? "Negotiation failed");
+        throw new Error(localizeApiError(data.error) ?? "Negotiation failed");
       }
 
       // Принятие уже согласованных условий — в журнал новый раунд не пишем

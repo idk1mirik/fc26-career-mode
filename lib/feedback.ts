@@ -41,6 +41,8 @@ export const feedback = {
   sign() { if (!isFeedbackOn()) return; [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.28, "triangle", 0.09, i * 0.1)); vibrate([40, 40, 80]); },
   /** Гол в живом матче. */
   goal() { if (!isFeedbackOn()) return; tone(392, 0.18, "square", 0.05); tone(587, 0.4, "triangle", 0.09, 0.12); tone(784, 0.5, "triangle", 0.08, 0.26); vibrate([80, 40, 160]); },
+  /** Все игроки в комнате готовы. */
+  ready() { if (!isFeedbackOn()) return; [440, 554, 659].forEach((f, i) => tone(f, 0.35, "sine", 0.08, i * 0.08)); tone(880, 0.5, "triangle", 0.07, 0.3); vibrate([30, 30, 30, 30, 90]); },
   /** Ошибка / отказ. */
   error() { if (!isFeedbackOn()) return; tone(196, 0.22, "sawtooth", 0.05); tone(147, 0.3, "sawtooth", 0.05, 0.14); vibrate(120); },
   /** Успех (обычный тост). */

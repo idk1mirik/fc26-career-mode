@@ -1,5 +1,7 @@
 "use client";
 // app/scouting/page.tsx — скаутинг: отправь скаута в лигу с заданием и получи отчёт с лучшими целями.
+import ThemedToast from "@/components/ThemedToast";
+import { localizeApiError } from "@/lib/apiErrors";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useCareerStore } from "@/app/store/careerStore";
 import { useThemeStore } from "@/app/store/themeStore";
@@ -19,7 +21,7 @@ const fmtM = (n: number) => n >= 1_000_000 ? `€${(n / 1_000_000).toFixed(n >= 
 function Face({ name, size = 44 }: { name: string; size?: number }) {
   const [err, setErr] = useState(false);
   return <div className="rounded-full overflow-hidden shrink-0 flex items-center justify-center bg-black/30" style={{ width: size, height: size }}>
-    {err ? <span className="text-[10px] font-black text-white/60">?</span> : <img src={getPlayerPhoto(name)} alt="" className="w-full h-full object-cover object-top" onError={() => setErr(true)} />}
+    {err ? <span className="text-[10px] font-black text-white/60">?</span> : <img src={getPlayerPhoto(name)} alt="" className="w-full h-full object-contain object-bottom" onError={() => setErr(true)} />}
   </div>;
 }
 
@@ -79,7 +81,7 @@ export default function ScoutingPage() {
     try {
       const r = await fetch("/api/scouting/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasonId, clubId: clubName, league, focus, level }) });
       const d = await r.json();
-      setMsg(r.ok ? { text: c.started(league), ok: true } : { text: r.status === 409 ? c.errBusy : r.status === 402 ? c.errBudget : r.status === 503 ? c.migration : (d.error ?? c.errGeneric), ok: false });
+      setMsg(r.ok ? { text: c.started(league), ok: true } : { text: r.status === 409 ? c.errBusy : r.status === 402 ? c.errBudget : r.status === 503 ? c.migration : (localizeApiError(d.error) ?? c.errGeneric), ok: false });
       if (r.ok) await load();
     } catch { setMsg({ text: c.errGeneric, ok: false }); }
     setBusy(false);
@@ -131,7 +133,7 @@ export default function ScoutingPage() {
                 ))}
               </div>
 
-              {msg && <div className="mt-3 text-[12px] font-bold" style={{ color: msg.ok ? t.good : t.bad }}>{msg.text}</div>}
+              {msg && <ThemedToast text={msg.text} kind={msg.ok ? "ok" : "err"} theme={theme} onClose={() => setMsg(null)} />}
               <button onClick={start} disabled={busy || full || !canAfford || !league} className={`mt-4 w-full py-3.5 text-sm font-black disabled:opacity-40 disabled:cursor-not-allowed ${t.btn}`}
                 style={!busy && !full && canAfford ? { boxShadow: `0 10px 28px ${accent}55` } : undefined}>
                 {busy ? c.starting : full ? c.errBusy : !canAfford ? c.errBudget : `${c.start} →`}

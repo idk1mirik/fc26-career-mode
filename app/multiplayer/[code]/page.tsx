@@ -14,6 +14,8 @@ import { ensureSession, roomApi, roomSupabase, RoomApiError, NICK_STORAGE_KEY } 
 import { checkStart, getLeague, leagueClubs, listLeagues, normalizeCode, NICK_MAX } from "@/lib/roomRules";
 import { getClubLogo } from "@/lib/images";
 import { LeagueSelector, ClubSelector, SettingTile, PickSection, PickerStyles } from "@/components/room/RoomPicker";
+import RoomInvite from "@/components/room/RoomInvite";
+import { feedback } from "@/lib/feedback";
 
 type Member = { id: string; nick: string; clubId: string | null; ready: boolean; isHost: boolean };
 type RoomState = {
@@ -206,6 +208,14 @@ export default function RoomPage() {
   const isHost = !!state?.me.isHost;
   const started = state?.room.status === "playing";
 
+  // Звук и вибрация в момент, когда ВСЕ игроки нажали «Готов» (минимум двое)
+  const allReady = members.length >= 2 && members.every(m => m.ready || (m.isHost && !!m.clubId));
+  const prevAllReady = useRef(false);
+  useEffect(() => {
+    if (allReady && !prevAllReady.current && !started) feedback.ready();
+    prevAllReady.current = allReady;
+  }, [allReady, started]);
+
   if (!hydrated || phase === "loading") return <Shell th={th} t={t} locale={locale}><p className={th.muted}>{t.loading}</p></Shell>;
 
   if (phase === "notfound" || phase === "removed" || phase === "error") {
@@ -259,6 +269,7 @@ export default function RoomPage() {
               <p className={`${th.muted} text-xs mt-2`}>{t.shareHint}</p>
             </div>
             <button onClick={copyCode} className={th.btnGhost}>{copied ? t.copied : t.copy}</button>
+            <div className="basis-full"><RoomInvite theme={themeKey} t={t} code={code} /></div>
           </div>
 
           {/* Игроки */}

@@ -1,4 +1,5 @@
 "use client";
+import ThemedToast from "@/components/ThemedToast";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCareerStore } from "@/app/store/careerStore";
@@ -134,7 +135,7 @@ export default function CareersPage() {
           )}
           {health?.error && <div className="mt-3 text-[12px]" style={{ color: t.bad }}>{locale === "ru" ? "Не удалось выполнить проверку" : "The check failed"}</div>}
         </div>
-        {msg && <div className={`mb-4 px-4 py-2.5 text-sm font-bold ${t.cardAlt}`} style={{ color: t.accent }}>{msg}</div>}
+        {msg && <ThemedToast text={msg} kind="ok" theme={theme} onClose={() => setMsg(null)} />}
 
         {slots.length === 0 ? (
           <div className={`py-14 text-center text-sm ${t.card} ${t.muted}`}>{fx.carNone}</div>

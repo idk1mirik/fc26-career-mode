@@ -1,4 +1,5 @@
 "use client";
+import ThemedToast from "@/components/ThemedToast";
 import { useEffect, useState } from "react";
 import { useCareerStore } from "@/app/store/careerStore";
 import { useThemeStore } from "@/app/store/themeStore";
@@ -190,11 +191,7 @@ export default function AcademyPage() {
           </div>
         )}
 
-        {error && (
-          <div className={`mb-4 px-4 py-3 ${isM ? "" : "rounded-xl"} text-xs font-bold`} style={{ background: "rgba(239,68,68,0.12)", color: "#ef4444", border: "1px solid rgba(239,68,68,0.3)" }}>
-            ⚠️ {error}
-          </div>
-        )}
+        {error && <ThemedToast text={error} kind="err" theme={theme} onClose={() => setError(null)} />}
 
         {/* Проспекты */}
         <div className={`text-[10px] mb-3 ${pt.eyebrow} ${ui.muted}`}>

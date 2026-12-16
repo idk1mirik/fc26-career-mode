@@ -1,6 +1,7 @@
 "use client";
 // components/LiveMatch.tsx — матч по минутам: первый тайм идёт на глазах (счёт, события), на перерыве
 // пользователь меняет тактику и делает замены, затем второй тайм — и результат записывается как обычный матч.
+import { localizeApiError } from "@/lib/apiErrors";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { feedback } from "@/lib/feedback";
 import { X, Pause, Play, FastForward } from "lucide-react";
@@ -53,7 +54,7 @@ export function LiveMatch({ seasonId, userClub, kind, competitionId, lineup, tac
     try {
       const r = await fetch("/api/match/live/first-half", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ seasonId, userClubId: userClub, kind, competitionId, lineup: lineup.filter(Boolean), tactic }) });
       const d = await r.json();
-      if (!r.ok) { setErr(d.error ?? c.error); setPhase("error"); return; }
+      if (!r.ok) { setErr(localizeApiError(d.error) ?? c.error); setPhase("error"); return; }
       setA(d); setEvAll(d.events1 ?? []); setMs(d.state); setCurTactic(tactic); setMinute(0); setPhase("h1");
     } catch { setErr(c.error); setPhase("error"); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -118,7 +119,7 @@ export function LiveMatch({ seasonId, userClub, kind, competitionId, lineup, tac
     try {
       const r = await fetch("/api/match/live/change", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: ms, minute: effMinute, tactic: tactic2, subs }) });
       const d = await r.json();
-      if (!r.ok) { setErr(d.error === "No substitutions left" ? c.noSubsLeft : (d.error ?? c.error)); setBusy(false); return; }
+      if (!r.ok) { setErr(d.error === "No substitutions left" ? c.noSubsLeft : (localizeApiError(d.error) ?? c.error)); setBusy(false); return; }
       setEvAll(d.events); setMs(d.state); setCurTactic(tactic2); setSubs([]); setSelOut(null);
       if (atHalftime) { setMinute(45); setPhase("h2"); } else setPaused(false);
     } catch { setErr(c.error); }

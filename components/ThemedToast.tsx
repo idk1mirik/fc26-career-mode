@@ -1,6 +1,6 @@
 "use client";
 // components/ThemedToast.tsx — уведомление в стиле текущей темы. Снизу по центру на телефоне, справа на десктопе.
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { feedback } from "@/lib/feedback";
 import { artTheme } from "@/components/PlayerArt";
 
@@ -8,12 +8,14 @@ export default function ThemedToast({ text, kind, theme, onClose, ms = 3200 }: {
   text: string; kind: "ok" | "err"; theme: string; onClose?: () => void; ms?: number;
 }) {
   const th = artTheme(theme);
+  // onClose держим в ref: родитель передаёт новую функцию на каждом рендере, это не должно сбрасывать таймер и повторять звук
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
+  useEffect(() => { if (kind === "ok") feedback.ok(); else feedback.error(); }, [text, kind]);
   useEffect(() => {
-    if (kind === "ok") feedback.ok(); else feedback.error();
-    if (!onClose) return;
-    const id = setTimeout(onClose, ms);
+    const id = setTimeout(() => closeRef.current?.(), ms);
     return () => clearTimeout(id);
-  }, [text, kind, onClose, ms]);
+  }, [text, kind, ms]);
 
   const ok = kind === "ok";
   const look =

@@ -10,6 +10,12 @@ const THEMES = [
   { key: "maleficent" as const, emoji: "😈", activeBg: "bg-purple-950 text-white ring-2 ring-purple-500", font: "font-mono" },
 ];
 
+const PREVIEW: Record<string, { colors: string[]; ru: string; en: string }> = {
+  classic: { colors: ["#04060f", "#34d399", "#ffffff"], ru: "Тема: Классика", en: "Theme: Classic" },
+  aurora: { colors: ["#fef6ff", "#ec4899", "#8b5cf6"], ru: "Тема: Аврора", en: "Theme: Aurora" },
+  maleficent: { colors: ["#04000a", "#e879f9", "#7c3aed"], ru: "Тема: Малефисента", en: "Theme: Maleficent" },
+};
+
 export default function ThemeToggle() {
   const { theme, setTheme } = useThemeStore();
   const ru = useCareerStore(s => s.locale) === "ru";
@@ -21,10 +27,15 @@ export default function ThemeToggle() {
     <div className="flex gap-2">
       {THEMES.map(t => (
         <button key={t.key} onClick={() => setTheme(t.key)}
-          className={`px-4 py-2 rounded-xl transition-all duration-200 ${t.font} ${
+          aria-pressed={theme === t.key} aria-label={ru ? PREVIEW[t.key].ru : PREVIEW[t.key].en} title={ru ? PREVIEW[t.key].ru : PREVIEW[t.key].en}
+          className={`px-3 py-1.5 rounded-xl transition-all duration-200 flex flex-col items-center gap-1 ${t.font} ${
             theme === t.key ? t.activeBg : "bg-black/60 text-white border border-white/10 hover:border-white/30"
           }`}>
-          {t.emoji}
+          <span className="leading-none">{t.emoji}</span>
+          {/* мини-превью палитры темы: фон · акцент · второй цвет */}
+          <span className="flex h-1.5 w-8 overflow-hidden rounded-full ring-1 ring-white/20" aria-hidden>
+            {PREVIEW[t.key].colors.map(c => <span key={c} className="flex-1" style={{ background: c }} />)}
+          </span>
         </button>
       ))}
       <button onClick={toggleSound} aria-pressed={sound}

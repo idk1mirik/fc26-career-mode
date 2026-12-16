@@ -19,6 +19,9 @@ export interface RoomCopy {
     host: (n: string) => string; league: (l: string) => string; start: () => string; round: (n: number) => string;
   };
   random: { btn: string; modeTitle: string; modeHint: string; lateJoin: string };
+  summary: { title: string; champion: string; place: (n: number) => string; pts: string; gd: string; managers: string; loading: string };
+  invite: { link: string; linkCopied: string; share: string; qr: string; hideQr: string; scan: string; shareText: (code: string) => string };
+
   picker: {
     leagueEyebrow: string; clubEyebrow: string; settingsEyebrow: string; settingsTitle: string;
     searchLeagues: string; searchClubs: string; change: string; collapse: string; selected: string;
@@ -68,6 +71,9 @@ const EN: RoomCopy = {
     publicTitle: "Open room", publicHint: "Show this room in the list of open rooms so anyone can join, even in the middle of the season.", makeHost: "Make host", backToGame: "Back to the game",
   },
   random: { btn: "🎲 Random club", modeTitle: "Random clubs", modeHint: "Everyone who joins gets a random free club of the chosen league.", lateJoin: "The game is already running. You will get a random free club." },
+
+  summary: { title: "Season results", champion: "Champion", place: n => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"} place`, pts: "pts", gd: "GD", managers: "Managers in the room", loading: "Loading the table…" },
+  invite: { link: "Copy link", linkCopied: "Link copied", share: "Share", qr: "QR code", hideQr: "Hide QR", scan: "Scan to join", shareText: code => `Join my FC26 career room: ${code}` },
   picker: {
     leagueEyebrow: "Select league", clubEyebrow: "Select club", settingsEyebrow: "Room rules", settingsTitle: "Settings",
     searchLeagues: "Search leagues…", searchClubs: "Search clubs…", change: "Change league", collapse: "Collapse", selected: "Selected",
@@ -129,6 +135,8 @@ const RU: RoomCopy = {
     publicTitle: "Открытая комната", publicHint: "Показывать комнату в списке открытых, чтобы любой мог войти, даже в середине сезона.", makeHost: "Сделать хостом", backToGame: "Вернуться в игру",
   },
   random: { btn: "🎲 Случайный клуб", modeTitle: "Случайные клубы", modeHint: "Каждому вошедшему достаётся случайный свободный клуб выбранной лиги.", lateJoin: "Игра уже идёт. Тебе достанется случайный свободный клуб." },
+  summary: { title: "Итоги сезона", champion: "Чемпион", place: n => `${n}-е место`, pts: "оч.", gd: "РМ", managers: "Менеджеры комнаты", loading: "Загружаем таблицу…" },
+  invite: { link: "Скопировать ссылку", linkCopied: "Ссылка скопирована", share: "Поделиться", qr: "QR-код", hideQr: "Скрыть QR", scan: "Сканируй и заходи", shareText: code => `Заходи в мою комнату FC26: ${code}` },
   picker: {
     leagueEyebrow: "Выбор лиги", clubEyebrow: "Выбор клуба", settingsEyebrow: "Правила комнаты", settingsTitle: "Настройки",
     searchLeagues: "Поиск лиг…", searchClubs: "Поиск клубов…", change: "Сменить лигу", collapse: "Свернуть", selected: "Выбрана",

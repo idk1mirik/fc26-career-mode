@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { getClubLogo } from "@/data/clublogos";
 import { getDash } from "@/lib/i18nDash";
 import { pageTheme } from "@/lib/pageTheme";
+import { BigPhoto } from "@/components/PlayerArt";
 
 /** Плавный счётчик: число «докручивается» до нового значения. */
 function useCountUp(target: number, ms = 700) {
@@ -55,6 +56,8 @@ export interface ClubHeroProps {
   position: number | null; totalClubs: number; zoneColor: string | null; zoneLabel: string;
   points: number; goalDiff: number; budget: number | null;
   matchday: number; totalMatchdays: number; form: string[];
+  /** Главная звезда клуба: её большое фото стоит на фоне шапки. */
+  star?: { name: string; overall: number; position?: string } | null;
 }
 
 export function ClubHero(p: ClubHeroProps) {
@@ -87,6 +90,19 @@ export function ClubHero(p: ClubHeroProps) {
         : `radial-gradient(110% 130% at 0% 0%, ${accent}22 0%, transparent 55%)` }} />
       {isM && <CornerBrackets color="rgba(232,121,249,0.55)" />}
       {isA && <span className="absolute right-6 top-4 text-lg animate-floaty-sm select-none" style={{ color: "#f9a8d4" }}>✦</span>}
+      {p.star && (
+        <>
+          {/* большое фото главной звезды: на телефоне бледным фоном, на широком экране — целиком справа */}
+          <div className="absolute right-0 bottom-0 top-0 w-[60%] lg:w-[30%] pointer-events-none opacity-25 lg:opacity-100"
+            style={{ WebkitMaskImage: "linear-gradient(to right, transparent 0%, #000 35%)", maskImage: "linear-gradient(to right, transparent 0%, #000 35%)" }}>
+            <BigPhoto name={p.star.name} objectPosition="100% 100%" imgStyle={{ filter: isM ? "grayscale(0.4) contrast(1.1)" : undefined }} />
+          </div>
+          <div className={`hidden lg:flex absolute right-5 bottom-3 items-center gap-2 px-3 py-1.5 text-[11px] font-black ${isM ? "font-mono uppercase tracking-widest rounded-none" : "rounded-full"}`}
+            style={{ background: isA ? "rgba(255,255,255,0.85)" : "rgba(0,0,0,0.6)", color: isA ? "#831843" : "#fff", border: `1px solid ${accent}66`, backdropFilter: "blur(4px)" }}>
+            <span style={{ color: accent }}>★</span> {p.star.name} · {p.star.overall}
+          </div>
+        </>
+      )}
 
       <div className="relative flex flex-col lg:flex-row lg:items-center gap-6">
         {/* Герб + название */}
