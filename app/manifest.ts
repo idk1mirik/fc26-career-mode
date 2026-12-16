@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 // Манифест приложения: игру можно установить на домашний экран телефона и открывать без адресной строки.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "FC26 Career Mode",
-    short_name: "FC26",
+    name: "Career Mode",
+    short_name: "Career",
     description: "Career mode with friends — squads, transfers, live matches and multiplayer rooms.",
     start_url: "/",
     scope: "/",

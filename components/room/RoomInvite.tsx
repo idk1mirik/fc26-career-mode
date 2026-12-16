@@ -17,7 +17,7 @@ export default function RoomInvite({ theme, t, code }: { theme: string; t: RoomC
     try { await navigator.clipboard.writeText(link); setCopied(true); feedback.ok(); setTimeout(() => setCopied(false), 1800); } catch { /* буфер недоступен */ }
   };
   const share = async () => {
-    try { await navigator.share({ title: "FC26", text: t.invite.shareText(code), url: link }); } catch { /* пользователь отменил */ }
+    try { await navigator.share({ title: "Career Mode", text: t.invite.shareText(code), url: link }); } catch { /* пользователь отменил */ }
   };
 
   return (

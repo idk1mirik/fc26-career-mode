@@ -73,7 +73,7 @@ const EN: RoomCopy = {
   random: { btn: "🎲 Random club", modeTitle: "Random clubs", modeHint: "Everyone who joins gets a random free club of the chosen league.", lateJoin: "The game is already running. You will get a random free club." },
 
   summary: { title: "Season results", champion: "Champion", place: n => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"} place`, pts: "pts", gd: "GD", managers: "Managers in the room", loading: "Loading the table…" },
-  invite: { link: "Copy link", linkCopied: "Link copied", share: "Share", qr: "QR code", hideQr: "Hide QR", scan: "Scan to join", shareText: code => `Join my FC26 career room: ${code}` },
+  invite: { link: "Copy link", linkCopied: "Link copied", share: "Share", qr: "QR code", hideQr: "Hide QR", scan: "Scan to join", shareText: code => `Join my career room: ${code}` },
   picker: {
     leagueEyebrow: "Select league", clubEyebrow: "Select club", settingsEyebrow: "Room rules", settingsTitle: "Settings",
     searchLeagues: "Search leagues…", searchClubs: "Search clubs…", change: "Change league", collapse: "Collapse", selected: "Selected",
@@ -136,7 +136,7 @@ const RU: RoomCopy = {
   },
   random: { btn: "🎲 Случайный клуб", modeTitle: "Случайные клубы", modeHint: "Каждому вошедшему достаётся случайный свободный клуб выбранной лиги.", lateJoin: "Игра уже идёт. Тебе достанется случайный свободный клуб." },
   summary: { title: "Итоги сезона", champion: "Чемпион", place: n => `${n}-е место`, pts: "оч.", gd: "РМ", managers: "Менеджеры комнаты", loading: "Загружаем таблицу…" },
-  invite: { link: "Скопировать ссылку", linkCopied: "Ссылка скопирована", share: "Поделиться", qr: "QR-код", hideQr: "Скрыть QR", scan: "Сканируй и заходи", shareText: code => `Заходи в мою комнату FC26: ${code}` },
+  invite: { link: "Скопировать ссылку", linkCopied: "Ссылка скопирована", share: "Поделиться", qr: "QR-код", hideQr: "Скрыть QR", scan: "Сканируй и заходи", shareText: code => `Заходи в мою комнату карьеры: ${code}` },
   picker: {
     leagueEyebrow: "Выбор лиги", clubEyebrow: "Выбор клуба", settingsEyebrow: "Правила комнаты", settingsTitle: "Настройки",
     searchLeagues: "Поиск лиг…", searchClubs: "Поиск клубов…", change: "Сменить лигу", collapse: "Свернуть", selected: "Выбрана",

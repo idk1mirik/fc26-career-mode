@@ -67,7 +67,7 @@ export default function CareersPage() {
   const doExport = () => {
     const blob = new Blob([exportSlotsJson()], { type: "application/json" });
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "fc26-careers.json"; a.click();
+    a.href = URL.createObjectURL(blob); a.download = "careers.json"; a.click();
     URL.revokeObjectURL(a.href);
   };
   const doImport = async (f: File | undefined) => {

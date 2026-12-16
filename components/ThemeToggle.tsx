@@ -21,6 +21,19 @@ export default function ThemeToggle() {
   const ru = useCareerStore(s => s.locale) === "ru";
   const [sound, setSound] = useState(true);
   useEffect(() => { setSound(isFeedbackOn()); }, []);
+  // кнопка «Установить приложение» появляется только когда браузер её разрешил
+  const [canInstall, setCanInstall] = useState(false);
+  useEffect(() => {
+    const check = () => setCanInstall(!!(window as unknown as { __installPrompt?: unknown }).__installPrompt);
+    check(); window.addEventListener("pwa-installable", check);
+    return () => window.removeEventListener("pwa-installable", check);
+  }, []);
+  const install = async () => {
+    const ev = (window as unknown as { __installPrompt?: { prompt: () => Promise<void> } }).__installPrompt;
+    if (!ev) return;
+    await ev.prompt();
+    (window as unknown as { __installPrompt?: unknown }).__installPrompt = undefined; setCanInstall(false);
+  };
   const toggleSound = () => { const next = !sound; setSound(next); setFeedbackOn(next); if (next) feedback.ok(); };
 
   return (
@@ -38,6 +51,10 @@ export default function ThemeToggle() {
           </span>
         </button>
       ))}
+      {canInstall && (
+        <button onClick={install} aria-label={ru ? "Установить приложение" : "Install app"} title={ru ? "Установить приложение" : "Install app"}
+          className="px-3 py-2 rounded-xl transition-all duration-200 bg-black/60 text-emerald-300 border border-emerald-400/40 hover:border-emerald-300">⬇</button>
+      )}
       <button onClick={toggleSound} aria-pressed={sound}
         aria-label={ru ? (sound ? "Выключить звук и вибрацию" : "Включить звук и вибрацию") : (sound ? "Turn sound and vibration off" : "Turn sound and vibration on")}
         title={ru ? "Звук и вибрация" : "Sound & vibration"}

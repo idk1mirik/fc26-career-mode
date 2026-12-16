@@ -7,8 +7,7 @@ import { pageTheme } from "@/lib/pageTheme";
 import { getClubLogo } from "@/data/clublogos";
 import { getFx } from "@/lib/i18nFx";
 import { PageHeader, Stars } from "@/components/ThemeBits";
-import { PlayerBackdrop, FaceTile } from "@/components/PlayerArt";
-import { getRatingColor } from "@/app/lib/playerComponents";
+import { getPlayerPhoto } from "@/lib/images";
 
 // Сравнение двух игроков: поиск по имени, характеристики рядом.
 const FIELD_STATS: [string, string, string][] = [
@@ -17,6 +16,19 @@ const FIELD_STATS: [string, string, string][] = [
   ["dribbling", "DRI", "DRI"], ["defending", "DEF", "DEF"], ["physical", "PHY", "PHY"],
 ];
 const GK_STATS: [string, string][] = [["gk_diving", "DIV"], ["gk_handling", "HAN"], ["gk_kicking", "KIC"], ["gk_reflexes", "REF"], ["gk_positioning", "POS"]];
+
+
+/** Маленькое лицо игрока без обрезки (рамка в цвет темы). */
+function MiniFace({ name, size, accent, square }: { name: string; size: number; accent: string; square: boolean }) {
+  const [bad, setBad] = useState<string | null>(null);
+  return (
+    <div className="shrink-0 overflow-hidden flex items-end justify-center" style={{ width: size, height: size, borderRadius: square ? 0 : size * 0.3, background: `${accent}14`, border: `1.5px solid ${accent}66` }}>
+      {bad === name
+        ? <span style={{ fontSize: size * 0.45, opacity: 0.35, alignSelf: "center" }}>👤</span>
+        : <img src={getPlayerPhoto(name)} alt={name} loading="lazy" onError={() => setBad(name)} style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "50% 100%" }} />}
+    </div>
+  );
+}
 
 function Picker({ idx, player, onPick, seasonId, t, fx, theme }: { idx: number; player: any; onPick: (p: any) => void; seasonId: string | null; t: ReturnType<typeof pageTheme>; fx: ReturnType<typeof getFx>; theme: string }) {
   const [q, setQ] = useState("");
@@ -34,16 +46,9 @@ function Picker({ idx, player, onPick, seasonId, t, fx, theme }: { idx: number; 
     <div className={`p-4 relative ${t.card} ${t.shadow}`}>
       <div className={`text-[10px] mb-2 ${t.eyebrow} ${t.muted}`}>{fx.cmpPlayer(idx)}</div>
       {player && (
-        <div className="relative h-[130px] mb-3 overflow-hidden" style={{ borderRadius: theme === "maleficent" ? 0 : 20, border: `1px solid ${t.accent}33` }}>
-          <PlayerBackdrop name={player.name} theme={theme} clubColor={t.accent} variant="card" fadeColor="transparent" />
-          <div className="absolute left-2.5 bottom-2 z-10">
-            <FaceTile player={player} theme={theme} clubColor={t.accent} ovrColor={getRatingColor(player.overall ?? 75, theme)} width={76} />
-          </div>
-        </div>
-      )}
-      {player && (
         <div className="flex items-center gap-3 mb-3 min-w-0">
-          <img src={getClubLogo(player.team)} alt="" className="w-8 h-8 object-contain shrink-0" onError={e => (e.currentTarget.style.display = "none")} />
+          <MiniFace name={player.name} size={56} accent={t.accent} square={theme === "maleficent"} />
+          <img src={getClubLogo(player.team)} alt="" className="w-7 h-7 object-contain shrink-0" onError={e => (e.currentTarget.style.display = "none")} />
           <div className="min-w-0 flex-1">
             <div className="font-black truncate">{player.name}</div>
             <div className={`text-[11px] truncate ${t.muted}`}>{player.position} · {player.age} {fx.yearsOld} · {player.team}</div>
@@ -98,28 +103,49 @@ export default function ComparePage() {
         </div>
 
         {a && b ? (
-          <div className={`p-4 md:p-6 ${t.card} ${t.shadow}`}>
-            <div className="space-y-3">
-              {rows.map(([k, label]) => {
-                const va = Number(a[k] ?? 0), vb = Number(b[k] ?? 0);
-                const max = Math.max(va, vb, 1);
-                const aw = va > vb, bw = vb > va;
-                return (
-                  <div key={k} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-                    <div className="flex items-center gap-2 justify-end">
-                      <span className="text-sm font-black w-8 text-right" style={{ color: aw ? t.good : undefined, opacity: aw || va === vb ? 1 : 0.6 }}>{va}</span>
-                      <div className={`h-2 flex-1 flex justify-end ${t.bar} ${isM ? "" : "rounded-full overflow-hidden"}`}><div className="h-full" style={{ width: `${(va / max) * 100}%`, background: aw ? t.good : t.accent, opacity: aw ? 1 : 0.5, boxShadow: aw && theme !== "classic" ? `0 0 10px ${t.good}88` : undefined }} /></div>
+          <div className={`p-3 md:p-5 ${t.card} ${t.shadow}`}>
+            {/* игроки — строки, характеристики идут вправо; на узком экране таблица прокручивается */}
+            <div className="overflow-x-auto -mx-1 px-1 pb-1">
+              <div style={{ minWidth: 120 + rows.length * 52 + 56 }}>
+                <div className="flex items-end gap-1.5 mb-2">
+                  <div style={{ width: 120 }} className="shrink-0" />
+                  {rows.map(([k, label]) => (
+                    <div key={k} className={`flex-1 min-w-[44px] text-center text-[10px] font-black uppercase tracking-widest ${t.muted}`}>{label}</div>
+                  ))}
+                  <div className={`w-[52px] shrink-0 text-center text-[10px] font-black uppercase tracking-widest ${t.muted}`}>{locale === "ru" ? "ПОБЕД" : "WINS"}</div>
+                </div>
+                {[{ p: a, o: b }, { p: b, o: a }].map(({ p, o }, idx) => {
+                  const wins = rows.filter(([k]) => Number(p[k] ?? 0) > Number(o[k] ?? 0)).length;
+                  const leader = wins > rows.filter(([k]) => Number(o[k] ?? 0) > Number(p[k] ?? 0)).length;
+                  return (
+                    <div key={idx} className={`flex items-center gap-1.5 p-2 mb-2 ${t.cardAlt}`} style={{ borderColor: leader ? `${t.good}66` : undefined, boxShadow: leader && theme !== "classic" ? `0 0 16px ${t.good}22` : undefined }}>
+                      <div style={{ width: 120 }} className="shrink-0 flex items-center gap-2 min-w-0">
+                        <MiniFace name={p.name} size={44} accent={t.accent} square={isM} />
+                        <div className="min-w-0">
+                          <div className="text-xs font-black truncate">{p.name.split(" ").slice(-1)[0]}</div>
+                          <div className={`text-[10px] truncate ${t.muted}`}>{p.position}</div>
+                        </div>
+                      </div>
+                      {rows.map(([k]) => {
+                        const v = Number(p[k] ?? 0), w = Number(o[k] ?? 0);
+                        const win = v > w, tie = v === w;
+                        return (
+                          <div key={k} className="flex-1 min-w-[44px] flex flex-col items-center gap-1 py-1.5"
+                            style={{ background: win ? `${t.good}18` : undefined, borderRadius: isM ? 0 : 10 }}>
+                            <span className="text-sm font-black leading-none" style={{ color: win ? t.good : undefined, opacity: win || tie ? 1 : 0.55 }}>{v}</span>
+                            <div className={`h-1 w-8 ${t.bar} ${isM ? "" : "rounded-full overflow-hidden"}`}><div className="h-full" style={{ width: `${Math.min(100, v)}%`, background: win ? t.good : t.accent, opacity: win ? 1 : 0.5 }} /></div>
+                          </div>
+                        );
+                      })}
+                      <div className="w-[52px] shrink-0 text-center">
+                        <span className="text-base font-black" style={{ color: leader ? t.good : undefined, opacity: leader ? 1 : 0.6 }}>{leader ? "★ " : ""}{wins}</span>
+                      </div>
                     </div>
-                    <div className={`text-[10px] font-black uppercase tracking-widest w-9 text-center ${t.muted}`}>{label}</div>
-                    <div className="flex items-center gap-2">
-                      <div className={`h-2 flex-1 ${t.bar} ${isM ? "" : "rounded-full overflow-hidden"}`}><div className="h-full" style={{ width: `${(vb / max) * 100}%`, background: bw ? t.good : t.accent, opacity: bw ? 1 : 0.5, boxShadow: bw && theme !== "classic" ? `0 0 10px ${t.good}88` : undefined }} /></div>
-                      <span className="text-sm font-black w-8" style={{ color: bw ? t.good : undefined, opacity: bw || va === vb ? 1 : 0.6 }}>{vb}</span>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-            <div className={`mt-5 pt-4 border-t grid grid-cols-[1fr_auto_1fr] gap-x-3 gap-y-2 text-sm ${t.divider}`}>
+            <div className={`mt-4 pt-4 border-t grid grid-cols-[1fr_auto_1fr] gap-x-3 gap-y-2 text-sm ${t.divider}`}>
               {extra.map(e => (
                 <div key={e.label} className="contents">
                   <div className="flex justify-end font-bold">{e.get(a)}</div>
